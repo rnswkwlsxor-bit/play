@@ -5,9 +5,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { floor, deco } from './maps.js';
 import { part, bake, G as geo, charMat } from './models.js';
 
-export const ARENA = 12.5;
+export let ARENA = 12.5; export const BASE = 12.5, setArena = v => { ARENA = v; };
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 
 /* ---------- 모양 번호 ---------- */
@@ -131,17 +132,29 @@ export const SEASONS = [
   { name: '여름', sub: '비 내리는 연못', top: 0x061a33, mid: 0x146177, low: 0x4cc0a8, sea: [0x0e4a5e, 0x3fa79b], key: 0xbfe9ff, keyI: 2.1, hemi: [0x7fd6e6, 0x1d4b3c], hemiI: 1.3, ground: ['#1f5a4a', '#2a6b50', '#174a45'], stone: '#5f7d84', leaf: [0x2f9a63, 0x3fb56f, 0x1f7d58], bush: 0x2e8a5a, petal: [.6, .85, 1] },
   { name: '가을', sub: '단풍 타는 들판', top: 0x33163f, mid: 0xb5442e, low: 0xffb24d, sea: [0xa8402f, 0xf0a25a], key: 0xffcf96, keyI: 2.7, hemi: [0xffb98a, 0x4d3a2a], hemiI: 1.2, ground: ['#57492c', '#665431', '#453c2c'], stone: '#8a7663', leaf: [0xe8482c, 0xf5862b, 0xd32f2f], bush: 0xb5702b, petal: [1, .45, .15] },
   { name: '겨울', sub: '눈 덮인 산마루', top: 0x070b26, mid: 0x2d3f80, low: 0x9fc0ee, sea: [0x3a508f, 0xb4cdf3], key: 0xd6e4ff, keyI: 2.2, hemi: [0xa9c3ff, 0x5a6b95], hemiI: 1.35, ground: ['#6f86ad', '#8098bd', '#5d749f'], stone: '#566489', leaf: [0xdfeaff, 0xf4f8ff, 0xb9cdf0], bush: 0xc9d9f5, petal: [1, 1, 1] },
-  { name: '그믐', sub: '달이 사라진 밤', top: 0x05030f, mid: 0x2a1450, low: 0x7a3fb0, sea: [0x1c0f3a, 0x5a2f8f], key: 0xc9b0ff, keyI: 2.3, hemi: [0xa88aff, 0x3a2a5a], hemiI: 1.45, ground: ['#3a3158', '#463b68', '#2c2547'], stone: '#6a5c94', leaf: [0x6a3fb0, 0x8a5ad8, 0x4a2a8a], bush: 0x4f3a86, petal: [.75, .45, 1] }
+  { name: '그믐', sub: '달이 사라진 밤', top: 0x05030f, mid: 0x2a1450, low: 0x7a3fb0, sea: [0x1c0f3a, 0x5a2f8f], key: 0xc9b0ff, keyI: 2.3, hemi: [0xa88aff, 0x3a2a5a], hemiI: 1.45, ground: ['#3a3158', '#463b68', '#2c2547'], stone: '#6a5c94', leaf: [0x6a3fb0, 0x8a5ad8, 0x4a2a8a], bush: 0x4f3a86, petal: [.75, .45, 1] },
+  { name: '부엌', kind: 'kitchen', top: 0x3a2030, mid: 0xa8584a, low: 0xffc98a, sea: [0x7a3a2c, 0xc98a5a], key: 0xffe6c4, keyI: 2.6, hemi: [0xffdcb8, 0x6a4a3a], hemiI: 1.35, ground: ['#5d3620', '#6b4346', '#573438'], leaf: [0xf0c07a, 0xe8a85a, 0xffd89a], bush: 0xb8805a, petal: [1, .95, .85] },
+  { name: '놀이방', kind: 'play', top: 0x1c2a5a, mid: 0x5a6ac0, low: 0xffc4dc, sea: [0x4a5aa8, 0x9ab0f0], key: 0xfff0dc, keyI: 2.5, hemi: [0xc8d4ff, 0x5a4a7a], hemiI: 1.4, ground: ['#3c4a80', '#4a5a94', '#33406e'], leaf: [0xff8fb0, 0x8ad0ff, 0xffe08a], bush: 0x8a7ae0, petal: [1, .85, .3] },
+  { name: '목욕탕', kind: 'bath', top: 0x0c3a5a, mid: 0x3a98b8, low: 0xd8f6ff, sea: [0x2a88a8, 0xb8ecf8], key: 0xf0fbff, keyI: 2.3, hemi: [0xc8f0ff, 0x3a6a7a], hemiI: 1.4, ground: ['#2c5f74', '#336c82', '#275668'], leaf: [0xeefaff, 0xd0f0ff, 0xffffff], bush: 0xbfe6f0, petal: [.8, 1, 1.1], wx: 'bubble' },
+  { name: '귀신집', kind: 'ghost', top: 0x05080f, mid: 0x1c2c3f, low: 0x3f7a6a, sea: [0x12222c, 0x2f5a50], key: 0xb8ffe0, keyI: 1.9, hemi: [0x8ad8c0, 0x2a2a3a], hemiI: 1.25, ground: ['#352f42', '#3f384e', '#2a2536'], stone: '#5d5670', leaf: [0x3f5a52, 0x2f4a48, 0x55706a], bush: 0x3a5048, petal: [.4, 1.3, .9], wx: 'snow' },
+  { name: '용암골', kind: 'lava', top: 0x14060a, mid: 0x5a1a14, low: 0xff7a3a, sea: [0xc8300c, 0xffa040], key: 0xffc8a0, keyI: 2.3, hemi: [0xff9a6a, 0x4a1c14], hemiI: 1.2, ground: ['#3a2b2c', '#463433', '#2c2022'], leaf: [0x4a3634, 0x5a4240, 0x3a2a2a], bush: 0x4a3230, petal: [1.5, .5, .12], wx: 'ember' },
+  { name: '구름궁', kind: 'cloud', top: 0x1a1a5a, mid: 0x6a6ad0, low: 0xffd8f0, sea: [0xb8b4f0, 0xffffff], key: 0xfff4dc, keyI: 2.4, hemi: [0xdcd8ff, 0x7a7ab8], hemiI: 1.35, ground: ['#5a64a0', '#6670ae', '#4f5892'], stone: '#8a90c8', leaf: [0xffffff, 0xe4e0ff, 0xffe28a], bush: 0xe8e4ff, petal: [1.3, 1.1, .5] },
+  { name: '횡단보도', kind: 'road', top: 0x141a3a, mid: 0x5a4a8a, low: 0xffa87a, sea: [0x3a3f5a, 0x7a7a9a], key: 0xffe4c8, keyI: 2.4, hemi: [0xc0c8f0, 0x3a3f50], hemiI: 1.35, ground: ['#4a4e60', '#545870', '#3f4354'], leaf: [0x6a7090, 0x8088a8, 0x5a607a], bush: 0x5a607a, petal: [1, .9, .7] },
+  { name: '지하철역', kind: 'subway', top: 0x10141f, mid: 0x3a4660, low: 0xa8c0d8, sea: [0x23283a, 0x55607a], key: 0xf0f8ff, keyI: 2.3, hemi: [0xd0e0f0, 0x3a4050], hemiI: 1.4, ground: ['#566078', '#4d566c', '#454d62'], leaf: [0x6a7690, 0x8a96b0, 0x55607a], bush: 0x55607a, petal: [.8, .95, 1.1] },
+  { name: '놀이터', kind: 'park', top: 0x2a3a7a, mid: 0xc87a9a, low: 0xffd8a0, sea: [0x4a8a6a, 0xa8d8a0], key: 0xffecc8, keyI: 2.6, hemi: [0xf0d8d0, 0x5a6a3a], hemiI: 1.35, ground: ['#8f7650', '#a08860', '#7a6442'], leaf: [0x4a9a50, 0x5cb060, 0x3f8a48], bush: 0x4a9a50, petal: [1, .9, .5] },
+  { name: '마트', kind: 'mart', top: 0x2a1c3a, mid: 0x9a5a7a, low: 0xffe4c0, sea: [0x6a4a6a, 0xc8a0b0], key: 0xfffaf0, keyI: 2.4, hemi: [0xf0ecff, 0x5a5468], hemiI: 1.4, ground: ['#6a6478', '#5e586c', '#524c60'], leaf: [0xef4f4a, 0xffc93c, 0x4fba6a], bush: 0xb8a0b0, petal: [1, .8, .6] },
+  { name: '눈 쌓인 동네', kind: 'town', top: 0x0a1030, mid: 0x3a4a8a, low: 0xffc8a8, sea: [0x5a70a8, 0xd0e0ff], key: 0xe4ecff, keyI: 2.1, hemi: [0xb8ccff, 0x6a7aa0], hemiI: 1.35, ground: ['#7488b0', '#8094bc', '#667ba4'], leaf: [0xf0f6ff, 0xdce8ff, 0xffffff], bush: 0xe0eaff, petal: [1.1, 1.1, 1.2] }
 ];
 
 function groundTex(s, i) {
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), R = N / 2, U = R / 18;
+  const tone = () => { x.globalAlpha = 1; const v = x.createRadialGradient(R, R, R * .5, R, R, R); v.addColorStop(0, '#0000'); v.addColorStop(1, '#0008'); x.fillStyle = v; x.fillRect(0, 0, N, N); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }; if (s.kind) { floor(s.kind, x, N, R, U, s, BASE); return tone(); }
   x.fillStyle = s.ground[0]; x.fillRect(0, 0, N, N);
   for (let k = 0; k < 900; k++) { x.globalAlpha = rnd(.06, .22); x.fillStyle = s.ground[k % 3]; x.beginPath(); x.ellipse(rnd(N), rnd(N), rnd(8, 46), rnd(6, 26), rnd(3), 0, 7); x.fill(); }
   x.globalAlpha = .5; for (let k = 0; k < 3600; k++) { const a = rnd(N), b = rnd(N); x.strokeStyle = s.ground[1 + k % 2]; x.lineWidth = 1.4; x.beginPath(); x.moveTo(a, b); x.lineTo(a + rnd(-3, 3), b - rnd(4, 10)); x.stroke(); }
   // 마당 돌바닥
   const slab = (r0, r1, n, off) => { for (let k = 0; k < n; k++) { const a0 = (k + off) / n * 6.283 + .012, a1 = (k + 1 + off) / n * 6.283 - .012; x.globalAlpha = rnd(.3, .5); x.fillStyle = s.stone; x.beginPath(); x.arc(R, R, r1 * U, a0, a1); x.arc(R, R, r0 * U, a1, a0, true); x.closePath(); x.fill(); x.globalAlpha = .22; x.strokeStyle = '#000'; x.lineWidth = 3; x.stroke(); } };
-  slab(ARENA + .15, ARENA + 1.05, 52, 0); slab(4.6, 5.3, 28, .5); slab(2.1, 4.4, 14, 0); slab(1.2, 1.95, 9, .3);
+  slab(BASE + .15, BASE + 1.05, 52, 0); slab(4.6, 5.3, 28, .5); slab(2.1, 4.4, 14, 0); slab(1.2, 1.95, 9, .3);
   // 구름무늬
   x.globalAlpha = .3; x.strokeStyle = s.stone; x.lineWidth = 6; x.lineCap = 'round';
   for (let k = 0; k < 8; k++) { x.save(); x.translate(R, R); x.rotate(k / 8 * 6.283); x.translate(8.6 * U, 0); x.beginPath(); for (let t = 0; t < 9; t += .2) { const r = 4 + t * 4.2; x.lineTo(Math.cos(t) * r, Math.sin(t) * r); } x.stroke(); x.beginPath(); x.arc(38, 40, 22, 2.6, 5.6); x.stroke(); x.restore(); }
@@ -175,19 +188,20 @@ function pavilion(P, L, x, z) {
 
 function buildSeason(i) {
   const s = SEASONS[i], P = [], L = [], g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.CircleGeometry(18, 64), new THREE.MeshStandardMaterial({ map: groundTex(s, i), roughness: i === 1 ? .55 : .92 }));
+  const top = new THREE.Mesh(new THREE.CircleGeometry(18, 64), new THREE.MeshStandardMaterial({ map: groundTex(s, i), roughness: i === 1 || i === 7 ? .5 : .92 }));
   top.rotation.x = -Math.PI / 2; top.receiveShadow = true; g.add(top);
   // 섬 아래쪽 바위
   const U = []; for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283, r = rnd(15.2, 17); U.push(part(geo.ico(rnd(1.8, 3), 0), k % 2 ? 0x5b4a5e : 0x4a3b52, [Math.cos(a) * r, rnd(-3.2, -1.7), Math.sin(a) * r], [rnd(3), rnd(3), 0], [1, 1.5, 1])); }
   U.push(part(geo.cyl(17.9, 5, 9, 26), 0x4a3b52, [0, -4.6, 0]));
   const under = new THREE.Mesh(bake(U), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); g.add(under);
-  pavilion(P, L, 0, -17.2);
+  if (s.kind) { if (i === 8 || i === 10) pavilion(P, L, 0, -17.4); deco(s.kind, P, L, s); } else { pavilion(P, L, 0, -17.2);
   for (let k = 0; k < 15; k++) { const a = Math.PI * (.93 + k / 14 * 1.14); if (Math.abs(a - 1.5 * Math.PI) < .32) continue; const r = rnd(14.9, 17.2); tree(P, L, Math.cos(a) * r, Math.sin(a) * r, rnd(2.5, 3.7), s, i); }
-  for (let k = 0; k < 7; k++) { const a = -.28 + (k + .5) / 7 * (Math.PI + .56); const q = ARENA + 1.7; if (k !== 3) lanternPost(P, L, Math.cos(a) * q, Math.sin(a) * q); }
+  for (let k = 0; k < 7; k++) { const a = -.28 + (k + .5) / 7 * (Math.PI + .56); const q = BASE + 1.7; if (k !== 3) lanternPost(P, L, Math.cos(a) * q, Math.sin(a) * q); }
   for (const a of [Math.PI * 1.27, Math.PI * 1.73]) lanternPost(P, L, Math.cos(a) * 14, Math.sin(a) * 14);
   for (let k = 0; k < 46; k++) { const a = rnd(6.283), r = rnd(14.2, 17.4); P.push(part(geo.ico(rnd(.25, .6), 1), k % 3 ? s.bush : 0x7d7784, [Math.cos(a) * r, .15, Math.sin(a) * r], [rnd(3), rnd(3), 0], [1, .7, 1])); }
   for (let k = 0; k < 950; k++) { const a = rnd(6.283), r = 5.6 + Math.sqrt(rnd(1)) * 12, h = rnd(.14, k % 5 ? .34 : .55); if (r > 12.4 && r < 13.7) continue; P.push(part(geo.cone(.05, h, 3), new THREE.Color(s.ground[1]).offsetHSL(0, .05, rnd(.02, .12)).getHex(), [Math.cos(a) * r, h / 2, Math.sin(a) * r], [rnd(-.3, .3), rnd(3), rnd(-.3, .3)])); }
   for (let k = 0; k < 46; k++) { const a = rnd(6.283), r = rnd(7, 17.4), c = [[0xffd9ec, 0xfff2a8, 0xc9a2ff], [0xa8f0ff, 0xffffff, 0xffb8dc], [0xffb347, 0xffe08a, 0xff7a4a], [0xe4f2ff, 0xb8d8ff, 0xffffff], [0xb07aff, 0xffe28a, 0x7ae0ff]][i][k % 3], X = Math.cos(a) * r, Z = Math.sin(a) * r; if (r > 12.3 && r < 13.8) continue; for (let q = 0; q < 4; q++) P.push(part(geo.ico(.06, 0), new THREE.Color(c).multiplyScalar(.72).getHex(), [X + Math.cos(q * 1.57) * .07, .2, Z + Math.sin(q * 1.57) * .07], [0, 0, 0], [1, .5, 1])); P.push(part(geo.ico(.045, 0), 0xffc93c, [X, .23, Z])); }
+  }
   if (i === 1) for (let k = 0; k < 10; k++) { const a = rnd(6.283), r = rnd(14.3, 16.5); P.push(part(geo.cyl(.6, .6, .06, 9), 0x3aa36b, [Math.cos(a) * r, .12, Math.sin(a) * r])); L.push(part(geo.ico(.2, 0), 0xff8fc0, [Math.cos(a) * r, .32, Math.sin(a) * r])); }
   if (i === 2) for (let k = 0; k < 9; k++) { const a = rnd(6.283), r = rnd(14.3, 16.8); P.push(part(geo.sph(.42), 0xe8782a, [Math.cos(a) * r, .3, Math.sin(a) * r], [0, 0, 0], [1.2, .8, 1.2]), part(geo.cyl(.05, .07, .25, 5), 0x4d6b2c, [Math.cos(a) * r, .68, Math.sin(a) * r])); }
   if (i === 3) { for (const a of [2.6, .5]) { const x = Math.cos(a) * 15.6, z = Math.sin(a) * 15.6; P.push(part(geo.sph(.8), 0xf6f9ff, [x, .6, z]), part(geo.sph(.55), 0xf6f9ff, [x, 1.6, z]), part(geo.cone(.09, .4, 5), 0xf5862b, [x, 1.6, z + .6], [1.57, 0, 0]), part(geo.cyl(.5, .5, .08, 10), 0x2a2536, [x, 2.02, z]), part(geo.cyl(.3, .32, .45, 10), 0x2a2536, [x, 2.25, z])); } }
@@ -236,7 +250,7 @@ export class World {
   }
   season(i) {
     const s = SEASONS[i]; if (this.cur) this.scene.remove(this.cur);
-    this.r.shadowMap.needsUpdate = true; this.cur = this.cache[i] ||= buildSeason(i); this.scene.add(this.cur); this.si = i;
+    this.r.shadowMap.needsUpdate = true; this.cur = this.cache[i] ||= buildSeason(i); this.use = [i, ...(this.use || []).filter(k => k !== i)]; this.trim(); this.scene.add(this.cur); this.si = i; this.cur.scale.setScalar(ARENA / BASE);
     const C = (u, v) => u.set(v); C(this.sky.material.uniforms.a.value, s.top); C(this.sky.material.uniforms.b.value, s.mid); C(this.sky.material.uniforms.c.value, s.low);
     const w = this.sea.material.uniforms; C(w.a.value, s.sea[0]); C(w.b.value, s.sea[1]); C(w.h.value, s.low);
     this.scene.fog.color.set(s.low); this.key.color.set(s.key); this.key.intensity = s.keyI; this.hemi.color.set(s.hemi[0]); this.hemi.groundColor.set(s.hemi[1]); this.hemi.intensity = s.hemiI;
@@ -258,15 +272,18 @@ export class World {
   }
   // 첫 등장 때 멈추지 않도록 미리 그려 둔다
   warm(objs) { objs.forEach(o => { o.visible = true; this.scene.add(o); o.traverse(m => m.frustumCulled = false); }); this.r.shadowMap.needsUpdate = true; this.comp.render(0); objs.forEach(o => { o.traverse(m => m.frustumCulled = true); this.scene.remove(o); }); }
-  prepare(i) { if (this.cache[i]) return; const g = this.cache[i] = buildSeason(i), c = this.cur; this.scene.remove(c); this.warm([g]); this.scene.add(c); this.r.shadowMap.needsUpdate = true; this.comp.render(0); }
+  // 맵이 많으니 최근에 쓴 것만 기억해 메모리를 아낀다
+  trim() { while (this.use.length > 5) { const k = this.use.pop(), g = this.cache[k]; if (!g || g === this.cur) continue; g.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); this.cache[k] = null; } }
+  prepare(i) { if (this.cache[i]) return; this.use.splice(1, 0, i); const g = this.cache[i] = buildSeason(i), c = this.cur; this.scene.remove(c); this.warm([g]); this.scene.add(c); this.r.shadowMap.needsUpdate = true; this.comp.render(0); }
   flash(x, z, c, i = 40) { const f = this.fl; if (f.i > i) return; f.i = i; f.x = x; f.z = z; f.c = c.map(v => Math.min(1, v)); }
   shock(x, z, s = 1) { if (this.sh.length < 3) this.sh.push({ x, z, s, t: 0 }); }
   scorch(x, z, r) { this.scr.push({ x, z, r, t: 5 }); if (this.scr.length > 14) this.scr.shift(); }
   project(x, y, z) { const v = this.v.set(x, y, z).project(this.cam); return [(v.x * .5 + .5) * this.w, (-v.y * .5 + .5) * this.h, v.z]; }
   weather(dt) {
-    const i = this.si, [r, g, b] = SEASONS[i].petal, B = i === 1 ? this.add : this.bul;
+    const i = this.si, [r, g, b] = SEASONS[i].petal, wx = SEASONS[i].wx, B = i === 1 || wx ? this.add : this.bul;
     for (const o of this.wx) {
       if (i === 1) { o.y -= 24 * dt; if (o.y < 0) { if (Math.random() < .3) this.decal.add(o.x, .06, o.z, .28, .28, 0, S.RING, .6, .9, 1, .5); o.y = 15; o.x = rnd(-22, 22); o.z = rnd(-20, 16); } B.add(o.x, o.y, o.z, .018, .42, .06, S.STREAK, .5, .75, .95, .5); continue; }
+      if (wx) { const u = wx === 'snow' ? .25 : wx === 'ember' ? 2.2 : 1; if (o.s > 1.05 && wx !== 'ember') continue; o.y += u * o.s * dt; o.p += dt * 1.5; o.x += Math.sin(o.p) * .8 * dt; if (o.y > 14) { o.y = 0; o.x = rnd(-22, 22); o.z = rnd(-20, 14); } if (wx === 'bubble') { this.bul.add(o.x, o.y, o.z, .3 * o.s, .3 * o.s, 0, S.RING, .8, 1.1, 1.3, .55); B.add(o.x - .08, o.y + .1, o.z, .08, .08, 0, S.SOFT, 1, 1.2, 1.3, .7); } else B.add(o.x, o.y, o.z, wx === 'ember' ? .1 : .16, wx === 'ember' ? .1 : .16, 0, S.SOFT, r, g, b, .5 + .4 * Math.sin(o.p * 2)); continue; }
       const v = i === 3 ? 1.5 : 1.1; o.y -= v * o.s * dt; o.p += dt * 1.7; o.x += (Math.sin(o.p) * .7 + .5) * dt; if (o.y < .1) { o.y = 14; o.x = rnd(-22, 20); o.z = rnd(-20, 14); }
       if (i === 3) B.add(o.x, o.y, o.z, .085 * o.s, .085 * o.s, 0, S.SOFT, 1.2, 1.2, 1.3, .9); else B.add(o.x, o.y, o.z, .15 * o.s, .15 * o.s * (.35 + .65 * Math.abs(Math.sin(o.p * 1.3))), o.p, S.PETAL, r, g, b, .85);
     }
@@ -280,7 +297,7 @@ export class World {
     { const c = SEASONS[this.si].low, R = (c >> 16) / 255, G = (c >> 8 & 255) / 255, B = (c & 255) / 255; if (this.q < 3) for (const m of this.mist) { m.a += m.v * dt; this.decal.add(Math.cos(m.a) * m.r, .5, Math.sin(m.a) * m.r, m.s * 1.5, m.s, m.a + 1.57, S.SOFT, R, G, B, .24); } }
     this.weather(dt); this.fx.update(dt, this.add, this.decal, this.smk);
     this.shake = Math.max(0, this.shake - dt * 2.6); const k = this.shakeOn ? this.shake * this.shake * .55 : 0;
-    this.cam.position.set(this.pos.x + rnd(-k, k), this.pos.y + rnd(-k, k), this.pos.z); this.cam.lookAt(this.look.x, this.look.y, this.look.z); this.cam.updateMatrixWorld();
+    { const K = this.key, T = K.target; if (ARENA > 14) { T.position.set(this.look.x, 0, this.look.z); K.position.set(this.look.x - 9, 20, this.look.z + 8); T.updateMatrixWorld(); } else if (T.position.x || T.position.z) { T.position.set(0, 0, 0); K.position.set(-9, 20, 8); T.updateMatrixWorld(); } } this.cam.position.set(this.pos.x + rnd(-k, k), this.pos.y + rnd(-k, k), this.pos.z); this.cam.lookAt(this.look.x, this.look.y, this.look.z); this.cam.updateMatrixWorld();
     this.decal.flush(this.time); this.smk.flush(this.time); this.bul.flush(this.time); this.add.flush(this.time);
     this.fr++; if (this.q < 4 && this.fr % [1, 1, 2, 3][this.q] === 0) this.r.shadowMap.needsUpdate = true;
     this.comp.render(dt);
