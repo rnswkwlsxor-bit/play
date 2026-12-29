@@ -12,6 +12,7 @@ import { makeDis } from './disaster.js';
 import { portrait } from './art.js';
 import { HERO as BK, EV as BE, ENEMY as BN } from './barks.js';
 import * as A from './audio.js';
+const WIDE = 14.2; // 기본 마당 넓이
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('kkulkkeok.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('kkulkkeok.' + k) : localStorage.setItem('kkulkkeok.' + k, JSON.stringify(v)); } catch { } } };
@@ -154,7 +155,7 @@ function updPlayer(p, dt) {
   if (I.eat && !p.lock && !(p.cgh > 0) && p.breath > .05) { if (!p.inh) { const re = G.clock - (p.rel ?? -9), soft = G.dk === 'kid' || G.tut; p.inh = true; p.inT = 0; p.pfk = re > .38 || soft; if (!soft) { p.breath -= .09; if (!ONE()) p.spam = re < .3 ? (p.spam || 0) + 1 : Math.max(0, (p.spam || 0) - 2); if (p.spam >= (G.dk === 'easy' ? 6 : 4)) { p.spam = 0; p.cgh = 1.1; p.inh = false; p.rel = G.clock; p.belly = p.belly >> 1; p.full = false; p.sqv += 8; for (const b of G.bul) if (b.suck === p) b.suck = null; A.play('cough'); shake(.25); pop(p.x, 2.9, p.z, '켁켁! 사레!', '#ff9d8a', 34, 1.1); saidT = -9; bark(p, 'cough', 1, 0); fx.smoke(p.x, 1.4, p.z, 5, 3, .4, [.9, .8, .75], .6); return; } } A.play('inhale'); } p.inT += dt; p.breath -= dt / (1.35 * (1 + up('lung') * .35)); if (p.breath <= 0) { p.breath = 0; p.lock = true; spit(p); } }
   else { if (p.inh) spit(p); if (G.clock - (p.rel ?? -9) > .22) p.breath = Math.min(1, p.breath + dt / 1.05); }
   if (p.dT > 0 && up('wind')) p.wT = 2; else if (p.wT > 0) { p.wT -= dt; if (Math.random() < .5) fx.emit(p.x, .35, p.z, -p.vx * .2, .6, -p.vz * .2, .35, .45, .6, 1.1, 1.4, S.SOFT); }
-  const sp = 6.4 * (1 + up('boots') * .15 + up('wind') * .12 + (p.wT > 0 ? .15 + up('wind') * .1 : 0)) * (p.inh ? .62 : 1) * (1 + tr('spd') * .04) * (p.mud ? .6 : 1) * (p.moto > 0 || p.sw > 0 ? 1.8 : 1) * (p.nap > 0 ? .45 : 1) * p.spm * (p.shk && !(p.buff > 0) ? .72 : 1) * (p.buff > 0 ? 1.15 : 1);
+  const sp = 7.3 * (1 + up('boots') * .15 + up('wind') * .12 + (p.wT > 0 ? .15 + up('wind') * .1 : 0)) * (p.inh ? .78 : 1) * (1 + tr('spd') * .04) * (p.mud ? .6 : 1) * (p.moto > 0 || p.sw > 0 ? 1.8 : 1) * (p.nap > 0 ? .45 : 1) * p.spm * (p.shk && !(p.buff > 0) ? .72 : 1) * (p.buff > 0 ? 1.15 : 1);
   if (p.dT > 0) { p.dT -= dt; p.vx = Math.cos(p.da) * 21; p.vz = Math.sin(p.da) * 21; fx.emit(p.x, .8, p.z, 0, 0, 0, .3, 1, p.i ? 1 : .2, .6, p.i ? .4 : 1, S.SOFT); if (up('trail')) G.fires.push({ x: p.x, z: p.z, t: 1.6, tick: 0 }); }
   else { const k = Math.min(1, dt * ((G.ice && !(p.buff > 0) && HEROES[p.i].mv !== 'fly') || p.slip ? 3 : 14)); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k; }
   p.x += p.vx * dt; p.z += p.vz * dt; const q = hyp(p.x, p.z), R = ARENA - .5; if (q > R) { p.x *= R / q; p.z *= R / q; } if (G.tut) G.tut.move += hyp(p.vx, p.vz) * dt;
@@ -258,14 +259,14 @@ function start(dk, duo, sv) {
   window.visit?.hit('시작');
   wipeAll(); G.st = null; G.tr = null; G.dk = dk; G.D = DIFF[dk]; G.up = sv?.up || {}; G.auU = 0; G.stage = sv?.stage || 0; G.wave = sv?.wave || 0; G.loop = sv?.loop || 0; G.score = sv?.score || 0; G.ult = sv?.ult ?? 3; G.rr = sv?.rr ?? 2; G.stat = sv?.stat || { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = sv?.clock || 0; G.combo = 0; G.tut = null;
   G.pl = Array.from({ length: duo ? 2 : 1 }, (_, i) => newPlayer(i, duo ? 2 : 1, sv?.heroes ? sv.heroes[i] ?? i : i ? (ST.T.hero === ST.T.h2 ? +(ST.T.hero === 0) : ST.T.h2) : sv?.hero ?? ST.T.hero)); if (sv?.hp) G.pl.forEach((p, i) => p.hp = Math.max(2, sv.hp[i] || 2)); models.forEach(m => m.root.visible = G.pl.some(p => p.m === m)); touchUI();
-  wipe(() => { show(null); setArena(BASE); W.season(G.stage); place(); document.body.classList.add('playing'); if (!sv && !store.get('seen', false)) startTut(); else begin(); });
+  wipe(() => { show(null); setArena(WIDE); W.season(G.stage); place(); document.body.classList.add('playing'); if (!sv && !store.get('seen', false)) startTut(); else begin(); });
 }
 
 // 이야기 모드의 한 판
 function enter(st, T) {
   window.visit?.hit('시작'); wipeAll(); G.st = st; G.tr = T.tr; G.up = T.up; G.dk = dk; G.D = DIFF[dk]; G.auU = 0; G.stage = st.tier; G.wave = 0; G.loop = 0; G.score = 0; G.ult = 2 + up('gold'); G.rr = 1 + tr('rr'); G.stat = { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = 0; G.combo = 0; G.tut = null;
   G.pl = Array.from({ length: duo ? 2 : 1 }, (_, i) => newPlayer(i, duo ? 2 : 1, i ? (T.hero === T.h2 ? +(T.hero === 0) : T.h2) : T.hero)); models.forEach(m => m.root.visible = G.pl.some(p => p.m === m)); touchUI();
-  wipe(() => { show(null); setArena(st.ar || BASE); W.season(st.m); [...st.pool, st.t === 'boss' ? st.b : 'jar', 'meteor', 'hail'].forEach(k => enemy(k)); place(); document.body.classList.add('playing'); if (!store.get('seen', false)) startTut(); else ST.begin(); hud(true); });
+  wipe(() => { show(null); setArena(Math.max(12.5, st.ar || WIDE)); W.season(st.m); [...st.pool, st.t === 'boss' ? st.b : 'jar', 'meteor', 'hail'].forEach(k => enemy(k)); place(); document.body.classList.add('playing'); if (!store.get('seen', false)) startTut(); else ST.begin(); hud(true); });
 }
 
 /* ================= 연습 ================= */
@@ -330,7 +331,8 @@ function hud() {
 const hearts = (p, M) => p ? Array.from({ length: M }, (_, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('') : '';
 
 /* ================= 입력 ================= */
-const key = {}, KB = { mouseEat: false }; let joy = null, tEat = false; let hand = store.get('hand') ?? 2; const ONE = () => G.pl.length > 1 ? false : G.state === 'title' ? !duo && (hand === 1 || dk === 'kid') : hand === 1 || G.dk === 'kid';
+/* 손가락을 26px 만 밀어도 최고 속도. 멀리 끌면 원점이 따라와서 방향을 바로 바꿀 수 있다 */
+const JF = 26, JM = 44, key = {}, KB = { mouseEat: false }; let joy = null, tEat = false; let hand = store.get('hand') ?? 2; const ONE = () => G.pl.length > 1 ? false : G.state === 'title' ? !duo && (hand === 1 || dk === 'kid') : hand === 1 || G.dk === 'kid';
 addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && G.state === 'play') e.preventDefault(); if (e.repeat) return; key[e.code] = true;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') pause(); else if (G.state === 'pause') resume(); }
@@ -344,7 +346,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') { if (!touch()) { document.body.classList.add('touch'); touchUI(); if (G.tut) tip(); } if (!joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; $('joy').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; $('nub').style.transform = ''; joy.t = performance.now(); joy.m = 0; cv.setPointerCapture?.(e.pointerId); } return; }
   if (G.state !== 'play') return; if (e.button === 0) KB.mouseEat = true; if (e.button === 2) G.pl[0].I.dash = true; if (e.button === 1) { e.preventDefault(); G.pl[0].I.ult = true; }
 });
-addEventListener('pointermove', e => { if (joy?.id === e.pointerId) { let x = (e.clientX - joy.x) / 48, y = (e.clientY - joy.y) / 48; const l = hyp(x, y); joy.m = Math.max(joy.m, l); if (l > 1) { x /= l; y /= l; } joy.dx = x; joy.dy = y; $('nub').style.transform = `translate(${x * 34}px,${y * 34}px)`; } });
+addEventListener('pointermove', e => { if (joy?.id === e.pointerId) { let x = e.clientX - joy.x, y = e.clientY - joy.y, l = hyp(x, y); joy.m = Math.max(joy.m, l / 48); if (l > JM) { const o = (l - JM) / l; joy.x += x * o; joy.y += y * o; x -= x * o; y -= y * o; l = JM; $('joy').style.left = joy.x + 'px'; $('joy').style.top = joy.y + 'px'; } const f = l < 5 ? 0 : Math.min(1, .35 + .65 * (l - 5) / (JF - 5)) / l; joy.dx = x * f; joy.dy = y * f; $('nub').style.transform = `translate(${x * .77}px,${y * .77}px)`; } });
 const upP = e => { if (e.pointerType === 'mouse') { if (e.button === 0) KB.mouseEat = false; return; } if (joy?.id === e.pointerId) { if (ONE() && G.state === 'play' && joy.m < .3 && performance.now() - joy.t < 260 && G.pl[0]) G.pl[0].I.dash = true; joy = null; $('joy').style.opacity = 0; } }; addEventListener('pointerup', upP); addEventListener('pointercancel', upP);
 const hold = (id, d, u) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('dn'); d(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, () => { b.classList.remove('dn'); u?.(); }); b.addEventListener('contextmenu', e => e.preventDefault()); };
 hold('tE', () => tEat = true, () => tEat = false); hold('tD', () => { if (G.pl[0]) G.pl[0].I.dash = true; }); hold('tT', () => { if (G.pl[0]) G.pl[0].I.thr = true; }); hold('tU', () => { if (G.pl[0]) G.pl[0].I.ult = true; });
