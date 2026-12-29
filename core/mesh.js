@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const MT = [[.16, 0, 0], [.82, 0, 0], [.45, 0, 0], [.18, 1, 0], [.5, .1, 0], [.88, 0, 0], [.05, .3, 0], [.5, 0, 1], [.06, 0, 0], [.25, .85, 0]];
 const H = {}; const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, LT = Array.from({ length: 256 }, (_, i) => Math.round(lin(i) * 65535));
-export async function loadModels(...urls) { await Promise.all(urls.map(async url => { const B = await (await fetch(url)).arrayBuffer(), n = new DataView(B).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(B, 8, n))); for (const k in h) if (!H[k]) H[k] = h[k].map(m => ({ ...m, B, base: 8 + n })); })); }
+export async function loadModels(...urls) { const L = await Promise.all(urls.map(async url => { const B = await (await fetch(url)).arrayBuffer(), n = new DataView(B).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(B, 8, n))), o = {}; for (const k in h) o[k] = h[k].map(m => ({ ...m, B, base: 8 + n })); return o; })); L.forEach((o, i) => { for (const k in o) if (!H[k]) H[k] = o[k]; else if (i && !H[k + '2']) H[k + '2'] = o[k]; }); }
 const memo = new Map();
 /* slots: 색 자리 A,B,C,D 에 넣을 색 */
 export function geo(name, lod = 0, slots, tf) {

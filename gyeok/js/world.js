@@ -3,18 +3,21 @@ import * as THREE from 'three';
 import { names } from '../../core/mesh.js';
 import { S } from '../../core/fx.js';
 import { Stage, crowd, inst, canvas, speck, SM } from '../../core/stage.js';
+import { MORE, build as street } from './street.js';
 export { S }; const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2; export const WALL = 8.6;
 export const ST = [
   { n: '노을 진 궁궐', song: 0, sky: [0x3a2a80, 0xff7a5a, 0xffd48a], sun: [-.35, .13, -1], sunC: 0xffd890, sz: .13, key: 0xffecd0, ki: 2.8, kp: [-5, 12, 9], hemi: [0xffeae4, 0xa08a90], hi: 1.25, rim: 0xff8a5a, ri: 2.2, rp: [3, 4, -8], fog: 0xffb488, near: 26, far: 120, env: .55 },
   { n: '달빛 대나무 숲', song: 1, sky: [0x070c30, 0x1f3f7a, 0x5a9ab0], sun: [.3, .34, -1], sunC: 0xe8f4ff, sz: .1, star: 1, key: 0xd4e6ff, ki: 2.5, kp: [5, 12, 8], hemi: [0xb8d4ff, 0x3a6a5a], hi: 1.25, rim: 0x7ae8ff, ri: 2.6, rp: [-4, 5, -8], fog: 0x3a6a8a, near: 12, far: 62, env: .5 },
   { n: '챔피언 경기장', song: 2, sky: [0x0a0818, 0x1c1440, 0x3a2470], sun: [0, 2, -1], sunC: 0x6a4ad0, sz: .01, star: 1, key: 0xffffff, ki: 3.2, kp: [-2, 13, 8], hemi: [0xd8d0ff, 0x5a3a8a], hi: 1.15, rim: 0xff5ab0, ri: 2.6, rp: [5, 5, -7], fog: 0x1c1440, near: 24, far: 90, env: .55 },
   { n: '용의 화산', song: 3, sky: [0x14061c, 0x6a1a2a, 0xff7a2a], sun: [.2, .1, -1], sunC: 0xff9a3a, sz: .12, star: 1, key: 0xffeade, ki: 2.8, kp: [-4, 12, 8], hemi: [0xffd4c4, 0x9a5a58], hi: 1.3, rim: 0xff5a1a, ri: 3.4, rp: [2, 3, -8], fog: 0x7a2a28, near: 16, far: 90, env: .5 }
+  , ...MORE
 ];
 const floor = (g, f, w, d, o = {}, z = -4) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: f, roughness: .8, envMapIntensity: .5, ...o })); m.rotation.x = -Math.PI / 2; m.position.z = z; m.receiveShadow = true; g.add(m); return m; };
 export class World extends Stage {
-  constructor(cv) { super(cv, 38); this.shadowBox(15, 13, 70); this.load(0); }
+  constructor(cv) { super(cv, 38); this.shadowBox(15, 13, 70); }
   load(i) { const c = this.cache[i] ||= this.build(i); if (this.cur) this.scene.remove(this.cur.g); this.cur = c; this.anim = c.anim; this.scene.add(c.g); this.look(ST[i]); this.i = i; this.fx.a.length = 0; return c; }
   build(i) {
+    if (i > 3) return street(i, this, names());
     const g = new THREE.Group(), anim = [], fx = () => this.fx, has = names(), lit = (c, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
     if (i === 0) {
       const t = canvas(512, 512, x => { x.fillStyle = '#b89a86'; x.fillRect(0, 0, 512, 512); for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) { const v = rnd(-14, 14); x.fillStyle = `rgb(${196 + v},${166 + v},${142 + v})`; x.beginPath(); x.roundRect(q * 128 + (r % 2 ? 64 : 0) - 64 + 4, r * 128 + 4, 120, 120, 8); x.roundRect(q * 128 + (r % 2 ? 64 : 0) + 448 + 4 - 0, r * 128 + 4, 120, 120, 8); x.fill(); } speck(x, 512, 512, 5000); x.strokeStyle = '#6a4a3a55'; x.lineWidth = 2; for (let k = 0; k < 8; k++) { let a = rnd(0, 512), b = rnd(0, 512); x.beginPath(); x.moveTo(a, b); for (let q = 0; q < 5; q++) x.lineTo(a += rnd(-26, 26), b += rnd(-26, 26)); x.stroke(); } }); t.repeat.set(12, 7); floor(g, t, 72, 42, { roughness: .72, bumpMap: t, bumpScale: 1.4 });
