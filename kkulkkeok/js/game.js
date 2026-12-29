@@ -231,7 +231,7 @@ function save() { store.set('save', { v: 1, dk: G.dk, duo: G.pl.length > 1, hero
 function wipeAll() { TL.reset(); for (const e of [...G.en]) remove(e); for (const k of ['bul', 'shots', 'items', 'warns', 'fires', 'bolts', 'pops', 'queue', 'late']) G[k].length = 0; G.cine = null; ultA = null; club.visible = false; G.boss = null; G.slow = 1; G.slowT = 0; G.frz = 0; }
 function start(dk, duo, sv) {
   window.visit?.hit('시작');
-  wipeAll(); G.dk = dk; G.D = DIFF[dk]; G.up = sv?.up || {}; G.stage = sv?.stage || 0; G.wave = sv?.wave || 0; G.loop = sv?.loop || 0; G.score = sv?.score || 0; G.ult = sv?.ult ?? 3; G.rr = sv?.rr ?? 2; G.stat = sv?.stat || { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = sv?.clock || 0; G.combo = 0; G.tut = null;
+  wipeAll(); G.dk = dk; G.D = DIFF[dk]; G.up = sv?.up || {}; G.auU = 0; G.stage = sv?.stage || 0; G.wave = sv?.wave || 0; G.loop = sv?.loop || 0; G.score = sv?.score || 0; G.ult = sv?.ult ?? 3; G.rr = sv?.rr ?? 2; G.stat = sv?.stat || { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = sv?.clock || 0; G.combo = 0; G.tut = null;
   G.pl = Array.from({ length: duo ? 2 : 1 }, (_, i) => newPlayer(i, duo ? 2 : 1, duo ? i : sv?.hero ?? hero)); if (sv?.hp) G.pl.forEach((p, i) => p.hp = Math.max(2, sv.hp[i] || 2)); models.forEach(m => m.root.visible = G.pl.some(p => p.m === m)); touchUI();
   wipe(() => { show(null); W.season(G.stage); place(); document.body.classList.add('playing'); if (!sv && !store.get('seen', false)) startTut(); else begin(); });
 }
@@ -240,7 +240,7 @@ function start(dk, duo, sv) {
 function startTut() { G.state = 'play'; G.tut = { s: 0, move: 0, eat: 0, shot: 0, dash: 0, t: 0, hit: 0 }; A.setSong(0, false); $('skip').hidden = false; tip(); hud(true); }
 const touch = () => document.body.classList.contains('touch');
 function tip() {
-  const t = G.tut, k = touch(), L = [['움직여 보세요', k ? '화면 왼쪽을 끌면 걷습니다' : 'WASD 또는 방향키'], ['주황 탄이 오면 꾹 눌러 삼키세요', k ? '꿀꺽 단추를 누르고 있기' : '스페이스 또는 마우스 왼쪽 누르고 있기'], ['손을 떼면 삼킨 만큼 뱉습니다', '저절로 적을 찾아갑니다. 탄을 삼키고 떼 보세요'], ['보라 가시탄은 못 먹어요. 굴러서 피하세요', k ? '구르기 단추' : 'Shift 또는 마우스 오른쪽']][t.s];
+  const t = G.tut, k = touch(), o = ONE(), L = [['움직여 보세요', k ? (o ? '화면 아무 데나 끌면 걷습니다' : '화면 왼쪽을 끌면 걷습니다') : 'WASD 또는 방향키'], [o ? '주황 탄에 다가가면 저절로 삼켜요' : '주황 탄이 오면 꾹 눌러 삼키세요', o ? '무서워하지 말고 앞으로 가 보세요' : k ? '꿀꺽 단추를 누르고 있기' : '스페이스 또는 마우스 왼쪽 누르고 있기'], [o ? '삼킨 탄은 저절로 되쏩니다' : '손을 떼면 삼킨 만큼 뱉습니다', o ? '계속 삼키면 더 세게 날아가요' : '저절로 적을 찾아갑니다. 탄을 삼키고 떼 보세요'], ['보라 가시탄은 못 먹어요. 굴러서 피하세요', o && k ? '화면을 톡 치면 구릅니다' : k ? '구르기 단추' : 'Shift 또는 마우스 오른쪽']][t.s];
   if (L) { $('tipT').textContent = L[0]; $('tipD').textContent = L[1]; $('tip').hidden = false; }
 }
 function tutAI(e, dt) { const t = G.tut; e.stop = true; e.hp = Math.max(e.hp, 20); t.t -= dt; if (t.t <= 0) { t.t = 1.5; const p = near(e.x, e.z), a = Math.atan2(p.z - e.z, p.x - e.x); if (e.t === 'toad') for (const o of [-.22, 0, .22]) shoot(e.x, e.z, a + o, 3.6, { p: true, r: .42 }); else for (const o of [-.16, 0, .16]) shoot(e.x, e.z, a + o, 4.2); A.play('shoot'); e.sq = 1; } }
@@ -276,7 +276,7 @@ function again() { if ($('again').dataset.w) { G.loop++; G.stage = -1; G.wave = 
 function title() { wipe(() => { wipeAll(); G.state = 'title'; G.pl = []; G.tut = null; W.season(0); document.body.classList.remove('playing'); $('tip').hidden = $('skip').hidden = true; models[0].root.visible = true; models[1].root.visible = true; A.setSong(0, false); menu(); show('title'); }); }
 let dk = store.get('dk', 'normal'), duo = false;
 function menu() {
-  $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === dk}">${d.n}</button>`).join(''); $('hero').hidden = duo; $('hero').innerHTML = NAME.map((n, i) => `<button data-h="${i}" aria-pressed="${i === hero}">${n}깨비</button>`).join(''); $('p1').setAttribute('aria-pressed', !duo); $('p2').setAttribute('aria-pressed', duo); const b = store.get('best', {})[dk + (duo ? '2' : '')]; $('best').textContent = b ? `최고 점수 ${b.toLocaleString()}` : { kid: '6살도 할 수 있어요. 탄이 아주 느리고, 쓰러지지 않아요', easy: '체력 8칸, 탄이 느립니다. 처음이거나 아이와 할 때 좋아요', normal: '체력 5칸, 기본 난이도', hot: '체력 4칸, 탄이 빠르고 적이 단단합니다' }[dk]; $('keys2').hidden = !duo; const s = store.get('save'); $('cont').hidden = !s; if (s) $('cont').textContent = `이어하기 (${SEASONS[s.stage].name} ${s.wave === 3 ? '우두머리' : s.wave + 1 + '번째 물결'}${s.duo ? ', 2인' : ''})`;
+  $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === dk}">${d.n}</button>`).join(''); $('hero').hidden = duo; $('hand').hidden = duo; for (const b of $('hand').children) b.setAttribute('aria-pressed', (dk === 'kid' ? 1 : hand) === +b.dataset.o); $('hero').innerHTML = NAME.map((n, i) => `<button data-h="${i}" aria-pressed="${i === hero}">${n}깨비</button>`).join(''); $('p1').setAttribute('aria-pressed', !duo); $('p2').setAttribute('aria-pressed', duo); const b = store.get('best', {})[dk + (duo ? '2' : '')]; $('best').textContent = b ? `최고 점수 ${b.toLocaleString()}` : { kid: '6살도 할 수 있어요. 탄이 아주 느리고, 쓰러지지 않아요', easy: '체력 8칸, 탄이 느립니다. 처음이거나 아이와 할 때 좋아요', normal: '체력 5칸, 기본 난이도', hot: '체력 4칸, 탄이 빠르고 적이 단단합니다' }[dk]; $('keys2').hidden = !duo; const s = store.get('save'); $('cont').hidden = !s; if (s) $('cont').textContent = `이어하기 (${SEASONS[s.stage].name} ${s.wave === 3 ? '우두머리' : s.wave + 1 + '번째 물결'}${s.duo ? ', 2인' : ''})`;
 }
 const H = {}; const set = (id, v) => { if (H[id] !== v) { H[id] = v; $(id).innerHTML = v; } };
 function hud() {
@@ -286,7 +286,7 @@ function hud() {
 const hearts = (p, M) => p ? Array.from({ length: M }, (_, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('') : '';
 
 /* ================= 입력 ================= */
-const key = {}, KB = { mouseEat: false }; let joy = null, tEat = false;
+const key = {}, KB = { mouseEat: false }; let joy = null, tEat = false; let hand = store.get('hand') ?? 2; const ONE = () => G.pl.length > 1 ? false : G.state === 'title' ? !duo && (hand === 1 || dk === 'kid') : hand === 1 || G.dk === 'kid';
 addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && G.state === 'play') e.preventDefault(); if (e.repeat) return; key[e.code] = true;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') pause(); else if (G.state === 'pause') resume(); }
@@ -297,24 +297,32 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => key[e.code] = false); addEventListener('blur', () => { for (const k in key) key[k] = false; KB.mouseEat = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'play') pause(); A.pause(true); } else A.pause(false); });
 const cv = $('gl'); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse') { if (!touch()) { document.body.classList.add('touch'); touchUI(); if (G.tut) tip(); } if (!joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; $('joy').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; $('nub').style.transform = ''; cv.setPointerCapture?.(e.pointerId); } return; }
+  if (e.pointerType !== 'mouse') { if (!touch()) { document.body.classList.add('touch'); touchUI(); if (G.tut) tip(); } if (!joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; $('joy').style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; $('nub').style.transform = ''; joy.t = performance.now(); joy.m = 0; cv.setPointerCapture?.(e.pointerId); } return; }
   if (G.state !== 'play') return; if (e.button === 0) KB.mouseEat = true; if (e.button === 2) G.pl[0].I.dash = true; if (e.button === 1) { e.preventDefault(); G.pl[0].I.ult = true; }
 });
-addEventListener('pointermove', e => { if (joy?.id === e.pointerId) { let x = (e.clientX - joy.x) / 48, y = (e.clientY - joy.y) / 48; const l = hyp(x, y); if (l > 1) { x /= l; y /= l; } joy.dx = x; joy.dy = y; $('nub').style.transform = `translate(${x * 34}px,${y * 34}px)`; } });
-const upP = e => { if (e.pointerType === 'mouse') { if (e.button === 0) KB.mouseEat = false; return; } if (joy?.id === e.pointerId) { joy = null; $('joy').style.opacity = 0; } }; addEventListener('pointerup', upP); addEventListener('pointercancel', upP);
+addEventListener('pointermove', e => { if (joy?.id === e.pointerId) { let x = (e.clientX - joy.x) / 48, y = (e.clientY - joy.y) / 48; const l = hyp(x, y); joy.m = Math.max(joy.m, l); if (l > 1) { x /= l; y /= l; } joy.dx = x; joy.dy = y; $('nub').style.transform = `translate(${x * 34}px,${y * 34}px)`; } });
+const upP = e => { if (e.pointerType === 'mouse') { if (e.button === 0) KB.mouseEat = false; return; } if (joy?.id === e.pointerId) { if (ONE() && G.state === 'play' && joy.m < .3 && performance.now() - joy.t < 260 && G.pl[0]) G.pl[0].I.dash = true; joy = null; $('joy').style.opacity = 0; } }; addEventListener('pointerup', upP); addEventListener('pointercancel', upP);
 const hold = (id, d, u) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); b.classList.add('dn'); d(); }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, () => { b.classList.remove('dn'); u?.(); }); b.addEventListener('contextmenu', e => e.preventDefault()); };
 hold('tE', () => tEat = true, () => tEat = false); hold('tD', () => { if (G.pl[0]) G.pl[0].I.dash = true; }); hold('tT', () => { if (G.pl[0]) G.pl[0].I.thr = true; }); hold('tU', () => { if (G.pl[0]) G.pl[0].I.ult = true; });
-function touchUI() { $('pads').hidden = !touch(); } if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch'); touchUI();
+function touchUI() { $('pads').hidden = !touch() || ONE(); } if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch'); touchUI();
 const pad = [{}, {}];
+// 한 손 모드: 움직이기만 하면 먹기, 뱉기, 던지기, 필살기는 알아서 한다. 톡 치면 구르기.
+function auto(p) {
+  if (!p || p.down) return; const I = p.I, c = cap(), room = c - p.belly - p.res, R = range(), iron = up('iron') || G.dk === 'kid'; let n = 0, bad = 0, cl = 0; for (const b of G.bul) { if (b.suck || b.dead) continue; const d = hyp(b.x - p.x, b.z - p.z); if (b.p && !iron) { if (d < 1.9) bad++; continue; } if (d < R) { n++; if (d < 2) cl++; } }
+  if (p.inh) I.eat = p.breath > .1 && room > 0 && (n > 0 || p.res > 0); else I.eat = I.eat || (p.breath > .35 && room > 0 && (n >= 2 || cl > 0));
+  if (p.tool && G.en.length && (p.aT = (p.aT || 0) + 1 / 60) > .5) { p.aT = 0; I.thr = true; }
+  if (G.dk === 'kid' && bad && p.dCd <= 0) I.dash = true;
+  if (G.ult > 0 && !G.tut && G.clock - (G.auU || 0) > 9 && G.bul.length > 12 && (p.hp <= 2 || G.en.some(e => e.boss && e.hp < e.max * .6))) { G.auU = G.clock; I.ult = true; }
+}
 function input() {
-  if (!G.pl.length || G.bot) return; const d2 = G.pl.length > 1, a = G.pl[0].I, k = c => key[c] ? 1 : 0; a.x = k('KeyD') - k('KeyA'); a.z = k('KeyS') - k('KeyW'); if (!d2) { a.x += k('ArrowRight') - k('ArrowLeft'); a.z += k('ArrowDown') - k('ArrowUp'); } a.eat = !!(key.Space || key.KeyJ || KB.mouseEat || tEat); if (joy) { a.x = joy.dx; a.z = joy.dy; }
+  if (!G.pl.length || G.bot) return; const d2 = G.pl.length > 1, a = G.pl[0].I, k = c => key[c] ? 1 : 0; a.x = k('KeyD') - k('KeyA'); a.z = k('KeyS') - k('KeyW'); if (!d2) { a.x += k('ArrowRight') - k('ArrowLeft'); a.z += k('ArrowDown') - k('ArrowUp'); } a.eat = !!(key.Space || key.KeyJ || KB.mouseEat || tEat); if (joy) { a.x = joy.dx; a.z = joy.dy; } if (ONE()) auto(G.pl[0]);
   if (d2) { const b = G.pl[1].I; b.x = k('ArrowRight') - k('ArrowLeft'); b.z = k('ArrowDown') - k('ArrowUp'); b.eat = !!(key.Period || key.Numpad1 || key.Enter || key.NumpadEnter); }
   let gp = []; try { gp = [...navigator.getGamepads()].filter(Boolean); } catch { } gp.slice(0, 2).forEach((g, i) => { const q = d2 ? G.pl[i ? 0 : 1] : i ? null : G.pl[0]; if (!q) return; const I = q.I, o = pad[i], B = n => !!g.buttons[n]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0; if (hyp(x, y) > .22) { I.x = x; I.z = y; } if (B(0) || B(7)) I.eat = true; if ((B(1) || B(5)) && !o.d) I.dash = true; if (B(3) && !o.u) I.ult = true; if (B(2) && !o.x) I.thr = true; o.x = B(2); o.d = B(1) || B(5); o.u = B(3); });
 }
 function pause() { G.state = 'pause'; show('pause'); } function resume() { G.state = 'play'; show(null); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; A.start(); A.play('ui'); const id = b.id;
-  if (b.dataset.d) { dk = b.dataset.d; store.set('dk', dk); menu(); } else if (b.dataset.h) { hero = +b.dataset.h; store.set('hero', hero); menu(); } else if (b.dataset.i) pick(+b.dataset.i);
+  if (b.dataset.d) { dk = b.dataset.d; store.set('dk', dk); menu(); } else if (b.dataset.o) { hand = +b.dataset.o; store.set('hand', hand); menu(); } else if (b.dataset.h) { hero = +b.dataset.h; store.set('hero', hero); menu(); } else if (b.dataset.i) pick(+b.dataset.i);
   else if (id === 'p1' || id === 'p2') { duo = id === 'p2'; menu(); } else if (id === 'go') start(dk, duo); else if (id === 'cont') { const s = store.get('save'); if (s) start(s.dk, s.duo, s); }
   else if (id === 'rr' && G.rr > 0) { G.rr--; offer = roll(G.cb); drawCards(); } else if (id === 'pz') { if (G.state === 'play') pause(); } else if (id === 'res') resume(); else if (id === 'quit' || id === 'home') title(); else if (id === 'again') again(); else if (id === 'skip') endTut();
   else if (id === 'fsB') { const d = document; try { (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen({ navigationUI: 'hide' }))?.catch?.(() => { }); } catch { } } else if (id === 'hBtn') show('help'); else if (id === 'oBtn' || id === 'oBtn2') { H.back = G.state === 'pause' ? 'pause' : 'title'; show('opts'); } else if (b.classList.contains('bk')) show(id === 'oBk' ? H.back : 'title'); else if (id === 'retut') { store.set('seen', false); b.textContent = '다음 시작 때 연습이 나옵니다'; }
