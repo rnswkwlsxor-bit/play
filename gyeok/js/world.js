@@ -8,7 +8,7 @@ export const ST = [
   { n: '노을 진 궁궐', song: 0, sky: [0x3a2a80, 0xff7a5a, 0xffd48a], sun: [-.35, .13, -1], sunC: 0xffd890, sz: .13, key: 0xffecd0, ki: 2.8, kp: [-5, 12, 9], hemi: [0xffeae4, 0xa08a90], hi: 1.25, rim: 0xff8a5a, ri: 2.2, rp: [3, 4, -8], fog: 0xffb488, near: 26, far: 120, env: .55 },
   { n: '달빛 대나무 숲', song: 1, sky: [0x070c30, 0x1f3f7a, 0x5a9ab0], sun: [.3, .34, -1], sunC: 0xe8f4ff, sz: .1, star: 1, key: 0xd4e6ff, ki: 2.5, kp: [5, 12, 8], hemi: [0xb8d4ff, 0x3a6a5a], hi: 1.25, rim: 0x7ae8ff, ri: 2.6, rp: [-4, 5, -8], fog: 0x3a6a8a, near: 12, far: 62, env: .5 },
   { n: '챔피언 경기장', song: 2, sky: [0x0a0818, 0x1c1440, 0x3a2470], sun: [0, 2, -1], sunC: 0x6a4ad0, sz: .01, star: 1, key: 0xffffff, ki: 3.2, kp: [-2, 13, 8], hemi: [0xd8d0ff, 0x5a3a8a], hi: 1.15, rim: 0xff5ab0, ri: 2.6, rp: [5, 5, -7], fog: 0x1c1440, near: 24, far: 90, env: .55 },
-  { n: '용의 화산', song: 3, sky: [0x14061c, 0x6a1a2a, 0xff7a2a], sun: [.2, .1, -1], sunC: 0xff9a3a, sz: .12, star: 1, key: 0xffd0a8, ki: 2.7, kp: [-4, 12, 8], hemi: [0xffb090, 0x8a2a1a], hi: 1.2, rim: 0xff5a1a, ri: 3.4, rp: [2, 3, -8], fog: 0x7a2a28, near: 16, far: 90, env: .5 }
+  { n: '용의 화산', song: 3, sky: [0x14061c, 0x6a1a2a, 0xff7a2a], sun: [.2, .1, -1], sunC: 0xff9a3a, sz: .12, star: 1, key: 0xffeade, ki: 2.8, kp: [-4, 12, 8], hemi: [0xffd4c4, 0x9a5a58], hi: 1.3, rim: 0xff5a1a, ri: 3.4, rp: [2, 3, -8], fog: 0x7a2a28, near: 16, far: 90, env: .5 }
 ];
 const floor = (g, f, w, d, o = {}, z = -4) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: f, roughness: .8, envMapIntensity: .5, ...o })); m.rotation.x = -Math.PI / 2; m.position.z = z; m.receiveShadow = true; g.add(m); return m; };
 export class World extends Stage {
