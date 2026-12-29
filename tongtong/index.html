@@ -92,6 +92,7 @@ h1{font-size:clamp(54px,min(9vw,17vh),124px);transform:rotate(-4deg) skewX(-6deg
 <div id="fps" hidden></div><div id="wipe"></div><div id="load"><div><span id="loadT">배에 시동 거는 중</span><i></i></div></div>
 <script>addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')));addEventListener('error',()=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
 <script src="../lib/visit.js" data-page="/tongtong" data-name="통통배"></script>
-<script type="module" src="js/game.js"></script>
+<script src="../lib/rank.js"></script>
+<script type="module" src="js/game.js?v=s2"></script>
 </body>
 </html>
