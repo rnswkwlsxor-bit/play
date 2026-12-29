@@ -338,7 +338,8 @@ const JF = 26, JM = 44, key = {}, KB = { mouseEat: false }; let joy = null, tEat
 addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && G.state === 'play') e.preventDefault(); if (e.repeat) return; key[e.code] = true;
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') pause(); else if (G.state === 'pause') resume(); }
-  if (G.state === 'cards' && /^(Digit|Numpad)[123]$/.test(e.code)) pick(+e.code.slice(-1) - 1); if (G.state === 'cards' && e.code === 'KeyR') $('rr').click();
+  if (e.code === 'KeyI') { if (G.state === 'play') book(); else if (G.state === 'pause' && !$('dex').hidden) resume(); return; }
+  if (!$('dex').hidden) return; if (G.state === 'cards' && /^(Digit|Numpad)[123]$/.test(e.code)) pick(+e.code.slice(-1) - 1); if (G.state === 'cards' && e.code === 'KeyR') $('rr').click();
   if (G.state !== 'play') return; const a = G.pl[0].I, b = G.pl[1]?.I;
   if (e.code === 'ShiftLeft' || e.code === 'KeyK' || (!b && e.code === 'ShiftRight')) a.dash = true; if (e.code === 'KeyE' || (!b && e.code === 'KeyL')) a.ult = true; if (e.code === 'KeyF' || e.code === 'KeyQ') a.thr = true; if (b) { if (e.code === 'Slash' || e.code === 'Numpad2') b.dash = true; if (e.code === 'Comma' || e.code === 'Numpad3') b.ult = true; if (e.code === 'KeyM' || e.code === 'Numpad0') b.thr = true; }
 });
@@ -367,18 +368,19 @@ function input() {
   if (d2) { const b = G.pl[1].I; b.x = k('ArrowRight') - k('ArrowLeft'); b.z = k('ArrowDown') - k('ArrowUp'); b.eat = !!(key.Period || key.Numpad1 || key.Enter || key.NumpadEnter); }
   let gp = []; try { gp = [...navigator.getGamepads()].filter(Boolean); } catch { } gp.slice(0, 2).forEach((g, i) => { const q = d2 ? G.pl[i ? 0 : 1] : i ? null : G.pl[0]; if (!q) return; const I = q.I, o = pad[i], B = n => !!g.buttons[n]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0; if (hyp(x, y) > .22) { I.x = x; I.z = y; } if (B(0) || B(7)) I.eat = true; if ((B(1) || B(5)) && !o.d) I.dash = true; if (B(3) && !o.u) I.ult = true; if (B(2) && !o.x) I.thr = true; o.x = B(2); o.d = B(1) || B(5); o.u = B(3); });
 }
+function book() { pause(); ST.guide('now', 'play'); }
 function pause() { G.state = 'pause'; $('quit').textContent = G.st ? '지도로' : '처음 화면으로'; show('pause'); } function resume() { G.state = 'play'; show(null); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; A.start(); A.play('ui'); const id = b.id;
   if (b.dataset.d) { dk = b.dataset.d; store.set('dk', dk); menu(); } else if (b.dataset.o) { hand = +b.dataset.o; store.set('hand', hand); menu(); } else if (id === 'heroB') ST.heroes('title'); else if (b.dataset.i) pick(+b.dataset.i);
   else if (id === 'p1' || id === 'p2') { duo = id === 'p2'; menu(); } else if (id === 'go') start(dk, duo); else if (id === 'ctn') goOn(); else if (id === 'cont') { const s = store.get('save'); if (s) start(s.dk, s.duo, s); }
-  else if (id === 'rr' && G.rr > 0) { G.rr--; offer = roll(G.cb); drawCards(); } else if (id === 'pz') { if (G.state === 'play') pause(); } else if (id === 'res') resume(); else if (id === 'quit' && G.st) wipe(() => { wipeAll(); ST.openMap(G.st.c, G.st.s); }); else if (id === 'tale') ST.start(); else if (id === 'quit' || id === 'home') title(); else if (id === 'again') again(); else if (id === 'skip') endTut();
+  else if (id === 'rr' && G.rr > 0) { G.rr--; offer = roll(G.cb); drawCards(); } else if (id === 'bk') { if (G.state === 'play') book(); } else if (id === 'cBk') { if (G.state === 'cards') ST.guide('now', 'cards'); } else if (id === 'dNow') ST.guide('now', 'pause'); else if (id === 'pz') { if (G.state === 'play') pause(); } else if (id === 'res') resume(); else if (id === 'quit' && G.st) wipe(() => { wipeAll(); ST.openMap(G.st.c, G.st.s); }); else if (id === 'tale') ST.start(); else if (id === 'quit' || id === 'home') title(); else if (id === 'again') again(); else if (id === 'skip') endTut();
   else if (id === 'fsB') { const d = document; try { (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen({ navigationUI: 'hide' }))?.catch?.(() => { }); } catch { } } else if (id === 'hBtn') ST.guide('how', 'title'); else if (id === 'dBtn') ST.guide('tool', 'pause'); else if (id === 'oBtn' || id === 'oBtn2') { H.back = G.state === 'pause' ? 'pause' : 'title'; show('opts'); } else if (b.classList.contains('bk')) show(id === 'oBk' ? H.back : 'title'); else if (id === 'retut') { store.set('seen', false); b.textContent = '다음 시작 때 연습이 나옵니다'; }
 });
 for (const [id, k] of [['vm', 'm'], ['vs', 's']]) { $(id).value = opt[k] * 100; $(id).addEventListener('input', e => { opt[k] = e.target.value / 100; A.volume(opt.m, opt.s); store.set('opt', opt); }); }
 $('shk').checked = opt.shake; $('shk').addEventListener('change', e => { opt.shake = W.shakeOn = e.target.checked; store.set('opt', opt); }); $('ql').value = opt.q; $('ql').addEventListener('change', e => { opt.q = e.target.value; store.set('opt', opt); W.setQuality(opt.q === 'auto' ? autoLv() : LV[opt.q]); perf.n = perf.s = 0; perf.skip = 12; }); A.volume(opt.m, opt.s); W.shakeOn = opt.shake; const LV = { 0: 0, 1: 2, 2: 4 }, autoLv = () => W.soft ? 4 : Math.max(touch() ? 2 : 1, store.get('lv', 1) - 1); W.setQuality(opt.q === 'auto' ? autoLv() : LV[opt.q]); $('fps').hidden = !opt.fps; $('fpsC').checked = !!opt.fps; $('fpsC').addEventListener('change', e => { opt.fps = e.target.checked; $('fps').hidden = !opt.fps; store.set('opt', opt); }); $('soft').hidden = !W.soft;
 
-const ST = makeStory({ duo: () => duo, menu: () => menu(), touch, retut: () => store.set('seen', false), arena: setArena, BASE, dis: DS, say, bark, G, W, $, store, fx, S, play: A.play, song: A.setSong, show, wipe, announce, toast, spawn, remove, blast, shake, near, clearBullets, openCards, enter, title, lose, hazard: HZ, up, buzz, pop, hud: () => hud(true) });
+const ST = makeStory({ resume, duo: () => duo, menu: () => menu(), touch, retut: () => store.set('seen', false), arena: setArena, BASE, dis: DS, say, bark, G, W, $, store, fx, S, play: A.play, song: A.setSong, show, wipe, announce, toast, spawn, remove, blast, shake, near, clearBullets, openCards, enter, title, lose, hazard: HZ, up, buzz, pop, hud: () => hud(true) });
 
 /* ================= 그리기 ================= */
 const D = W.decal, B = W.bul, N = W.add;
