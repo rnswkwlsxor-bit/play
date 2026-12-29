@@ -1,6 +1,7 @@
 // 하늘에 뜬 섬과 블랙홀
 import * as THREE from 'three';
 import { geo as mdl, sculptMat } from './mesh.js';
+import { Gfx } from '../../core/gfx.js';
 import { Sprites, Particles, S } from './fx.js';
 export { S }; const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], hyp = Math.hypot; export const R = 27, U = { t: { value: 0 } };
 export const STAGE = [
@@ -46,8 +47,8 @@ export class World {
     return { g, ob, sp, anim };
   }
   quality(q) { this.q = q; const on = q < 3 && !this.soft || !!this.forceShadow, k = this.key, sz = [2048, 2048, 1024, 512, 512][q]; if (k.castShadow !== on) { k.castShadow = on; this.scene.traverse(m => { if (m.material) [m.material].flat().forEach(e => e.needsUpdate = true); }); } if (k.shadow.mapSize.x !== sz) { k.shadow.mapSize.set(sz, sz); k.shadow.map?.dispose(); k.shadow.map = null; } this.resize(); }
-  resize() { const w = innerWidth, h = innerHeight, q = this.q, pr = Math.min(devicePixelRatio || 1, [2, 1.6, 1.25, .95, .7][q], Math.sqrt([4e6, 2.4e6, 1.6e6, 9.5e5, 5.5e5][q] / (w * h))); this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; }
+  resize() { const w = innerWidth, h = innerHeight, q = this.q, pr = Math.min(devicePixelRatio || 1, [2, 1.6, 1.25, .95, .7][q], Math.sqrt([4e6, 2.4e6, 1.6e6, 9.5e5, 5.5e5][q] / (w * h))); this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); (this.gfx ||= new Gfx(this.r, this.scene, this.cam || this.cams[0])).size(w, h, pr, q < 2 && !this.soft || !!this.forceShadow); this.gfx.bloom(.24, .5, 1.25); this.gfx.u('sat', 1.02); this.cam.aspect = w / h; }
   draw(dt) {
-    this.time += dt; const t = this.time, c = this.cam; U.t.value = t; for (const f of this.cur.anim) f(t); this.fx.update(dt, this.nor, this.add); this.dec.flush(t); this.nor.flush(t); this.add.flush(t); const as = this.w / this.h; c.fov = (as < .75 ? 74 : as < 1.2 ? 64 : 52) + (c.kick || 0); c.updateProjectionMatrix(); this.sky.position.copy(c.position); this.pulse = Math.max(0, this.pulse - dt * 1.8); const u = this.hole.material.uniforms; u.p.value += (Math.min(1.6, this.pulse) - u.p.value) * Math.min(1, dt * 10); u.k.value = this.hk; this.hole.position.copy(this.hp); this.hole.quaternion.copy(c.quaternion); const s = this.hs * (1 + this.hk * .55 + this.pulse * .12); this.hole.scale.set(s, s, 1); this.sky.material.uniforms.h.value.copy(this.hp).sub(c.position).normalize(); this.r.info.reset(); this.r.render(this.scene, c);
+    this.time += dt; const t = this.time, c = this.cam; U.t.value = t; for (const f of this.cur.anim) f(t); this.fx.update(dt, this.nor, this.add); this.dec.flush(t); this.nor.flush(t); this.add.flush(t); const as = this.w / this.h; c.fov = (as < .75 ? 74 : as < 1.2 ? 64 : 52) + (c.kick || 0); c.updateProjectionMatrix(); this.sky.position.copy(c.position); this.pulse = Math.max(0, this.pulse - dt * 1.8); const u = this.hole.material.uniforms; u.p.value += (Math.min(1.6, this.pulse) - u.p.value) * Math.min(1, dt * 10); u.k.value = this.hk; this.hole.position.copy(this.hp); this.hole.quaternion.copy(c.quaternion); const s = this.hs * (1 + this.hk * .55 + this.pulse * .12); this.hole.scale.set(s, s, 1); this.sky.material.uniforms.h.value.copy(this.hp).sub(c.position).normalize(); this.r.info.reset(); this.gfx.render();
   }
 }
