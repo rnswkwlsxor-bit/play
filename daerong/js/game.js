@@ -2,6 +2,7 @@ import { World, SKY, S } from './world.js';
 import { PETS, PLANES, SK, OB, pet, plane, item, ITEM, coinG, boss as bossM, gate, sign, portraits, GLOSS } from './models.js';
 import * as THREE from 'three';
 import * as A from './audio.js';
+import { tool } from '../../kkulkkeok/js/models.js';
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, num = n => Math.round(n).toLocaleString();
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('daerong.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('daerong.' + k, JSON.stringify(v)); } catch { } } };
@@ -11,7 +12,7 @@ const W = new World($('gl')), fx = W.fx, FACE = portraits(W.r); W.resize(); W.se
 const XR = 8.6, YL = 1.4, YH = 12.6, G = { state: 'title', D: 0, v: 20, t: 0, P: [], sq: [], obs: [], coins: [], its: [], pets: [], gates: null, boss: null, away: [], miss: [], shk: 0, slow: 0 };
 const coinM = new THREE.InstancedMesh(coinG(), GLOSS, 260); coinM.frustumCulled = false; coinM.count = 0; W.scene.add(coinM); const dum = new THREE.Object3D(), v3 = new THREE.Vector3();
 const pool = {}, planes = PLANES.map((_, i) => { const m = plane(i); m.visible = false; W.scene.add(m); return m; }), plane2 = PLANES.map((_, i) => i ? null : plane(1)); plane2[0].visible = false; W.scene.add(plane2[0]);
-const getPet = i => { const l = pool[i] ||= [], m = l.pop() || pet(i); m.visible = true; m.scale.setScalar(1); m.rotation.set(0, 0, 0); m.bal.visible = true; W.scene.add(m); return m; }, putPet = (i, m) => { W.scene.remove(m); pool[i].push(m); }, itM = {}; const getIt = k => { const l = itM[k] ||= [], m = l.pop() || item(k); W.scene.add(m); return m; }, putIt = (k, m) => { W.scene.remove(m); itM[k].push(m); };
+const HOME = { pan: 1, vacuum: 1, fan: 1, bottle: 1 }, getPet = i => { const l = pool[i] ||= [], m = l.pop() || pet(i); m.visible = true; m.scale.setScalar(1); m.rotation.set(0, 0, 0); m.bal.visible = true; W.scene.add(m); return m; }, putPet = (i, m) => { W.scene.remove(m); pool[i].push(m); }, itM = {}; const getIt = k => { const l = itM[k] ||= [], m = l.pop() || (HOME[k] ? tool(k) : item(k)); W.scene.add(m); return m; }, putIt = (k, m) => { W.scene.remove(m); itM[k].push(m); };
 const buzz = n => { try { navigator.vibrate?.(n); } catch { } };
 const tag = (x, a, c) => { x.clearRect(0, 0, 512, 192); x.font = '88px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 26; x.strokeStyle = '#1b1f4d'; x.strokeText(a, 256, 100, 480); x.fillStyle = c; x.fillText(a, 256, 100, 480); }, tL = sign(tag), tR = sign(tag), gL = gate(0x4ecb5a, tL), gR = gate(0xff8a2a, tR); gL.visible = gR.visible = false; W.scene.add(gL, gR); const bm = bossM(); bm.visible = false; W.scene.add(bm);
 
@@ -31,7 +32,7 @@ function start() {
 
 /* ================= 길 만들기 ================= */
 const put = (o, d) => { o.d = d; o.min = 9; o.m.position.set(o.x || 0, o.y || 0, -300); W.scene.add(o.m); G.obs.push(o); return o; }, coin = (d, x, y) => { if (G.coins.length < 255) G.coins.push({ d, x: clamp(x, -XR, XR), y: clamp(y, YL, YH) }); }, line = (d, x, y, n, x2 = x, y2 = y, s = 2.6) => { for (let k = 0; k < n; k++) { const f = n > 1 ? k / (n - 1) : 0; coin(d + k * s, x + (x2 - x) * f, y + (y2 - y) * f); } };
-const newPet = () => { const r = Math.random(), t = r < .05 + G.st * .006 ? 2 : r < .3 + G.st * .02 ? 1 : 0, l = PETS.map((p, i) => i).filter(i => PETS[i].r === t), nw = l.filter(i => !sv.book[i]); return nw.length && Math.random() < .5 ? pick(nw) : pick(l); }, animal = (d, x, y) => { const i = newPet(); G.pets.push({ i, m: getPet(i), d, x: clamp(x, -XR + .5, XR - .5), y: clamp(y, YL + .6, YH - 1), t: rnd(0, 6) }); }, gift = (d, x, y) => { const k = G.hp < G.max && Math.random() < .4 ? 'heart' : pick(['shield', 'magnet', 'horn', 'magnet', 'shield']); G.its.push({ k, m: getIt(k), d, x, y }); };
+const newPet = () => { const r = Math.random(), t = r < .05 + G.st * .006 ? 2 : r < .3 + G.st * .02 ? 1 : 0, l = PETS.map((p, i) => i).filter(i => PETS[i].r === t), nw = l.filter(i => !sv.book[i]); return nw.length && Math.random() < .5 ? pick(nw) : pick(l); }, animal = (d, x, y) => { const i = newPet(); G.pets.push({ i, m: getPet(i), d, x: clamp(x, -XR + .5, XR - .5), y: clamp(y, YL + .6, YH - 1), t: rnd(0, 6) }); }, gift = (d, x, y) => { const k = G.hp < G.max && Math.random() < .4 ? pick(['heart', 'bottle']) : pick(['pan', 'vacuum', 'horn', 'magnet', 'shield', 'fan']); G.its.push({ k, m: getIt(k), d, x, y }); };
 const lane = () => pick([-5.4, 0, 5.4]), PT = {
   coins(d) { const x = rnd(-5, 5), y = rnd(3, 10); line(d, x, y, 9, clamp(x + rnd(-6, 6), -7, 7), rnd(3, 10)); animal(d + 28, rnd(-6, 6), rnd(4, 9)); return 34; },
   spiral(d) { const n = 26, r = 3.6; for (let k = 0; k < n; k++) coin(d + k * 2.2, Math.cos(k * .42) * r, 7 + Math.sin(k * .42) * r); animal(d + n * 2.2 + 4, 0, 7); return n * 2.2 + 8; },
@@ -86,7 +87,7 @@ function step(dt) {
   if (G.fin > 0) { G.inv = 1; if (Math.random() < .3) fx.emit(rnd(-9, 9), rnd(2, 13), -8, rnd(-5, 5), rnd(0, 8), rnd(0, 6), 1, 1.1, 1, rnd(.4, 1), rnd(.2, .8), S.STAR, 6, 0, true); if ((G.fin -= dt) <= 0) { G.won = 1; over(); return; } }
   if (G.gates && G.D >= G.gates.d) pass(); if (G.boss) bossStep(dt); sendStep(dt);
 }
-function take(k, p) { A.play('item'); buzz(20); if (k === 'rocket') { const m = getIt('rocket'); G.miss.push({ m, x: p.x, y: p.y, z: -1, t: 0 }); A.play('shoot'); return; } pop(ITEM[k][0] + '!', p.x, p.y + 1.5); if (k === 'shield') G.sh = 99; if (k === 'magnet') G.mag = 9; if (k === 'heart') G.hp = Math.min(G.max, G.hp + 1); if (k === 'horn') for (let q = 0; q < 3; q++) { const i = newPet(); addPet(p, i, getPet(i), p.x + rnd(-3, 3), p.y + 3); } }
+function take(k, p) { A.play('item'); buzz(20); if (k === 'rocket') { const m = getIt('rocket'); G.miss.push({ m, x: p.x, y: p.y, z: -1, t: 0 }); A.play('shoot'); return; } pop(ITEM[k][0] + '!', p.x, p.y + 1.5); if (k === 'shield' || k === 'pan') G.sh = 99; if (k === 'bottle') { G.hp = Math.min(G.max, G.hp + 1); G.inv = Math.max(G.inv, 1.5); } if (k === 'fan') G.g = 1; if (k === 'vacuum') { G.mag = 13; for (const o of G.obs) if (!o.dead && o.d - G.D < 45 && o.d > G.D && G.boost <= 0) smash(o, p); } if (k === 'magnet') G.mag = 9; if (k === 'heart') G.hp = Math.min(G.max, G.hp + 1); if (k === 'horn') for (let q = 0; q < 3; q++) { const i = newPet(); addPet(p, i, getPet(i), p.x + rnd(-3, 3), p.y + 3); } }
 /* 갈림길: 배달하면 점수를 챙기고, 더 가면 배수가 오른다 */
 const worth = () => { const n = G.sq.length; return Math.round((n * 200 + n * n * 40 + G.sq.reduce((s, q) => s + PETS[q.i].r * 250, 0)) * G.mult); };
 function pass() {

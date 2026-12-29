@@ -33,7 +33,7 @@ button{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink)
 .pan{position:fixed;inset:0;display:flex;overflow:auto;padding:var(--t) var(--r) var(--b) var(--l)}.dim{background:#0b2f66a8}
 .box{margin:auto;width:min(500px,100%);background:#fff;border:4px solid var(--ink);border-radius:28px;padding:24px;box-shadow:0 10px 0 var(--ink);animation:pop .28s cubic-bezier(.2,1.5,.5,1)}.box h2{font-size:40px;text-align:center;margin-bottom:12px}.col{display:grid;gap:12px;margin-top:18px}@keyframes pop{0%{transform:scale(.8);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
-</style>
+#w0.hm{background:#ffe04a!important;color:#14224a!important}</style>
 <script type="importmap">{"imports":{"three":"../lib/three/three.module.min.js","three/addons/":"../lib/three/addons/"}}</script>
 </head>
 <body>
@@ -81,12 +81,12 @@ h1{font-size:clamp(50px,min(8.6vw,17vh),122px);transform:rotate(-4deg);transform
 <section class="pan dim" id="vs" hidden><div class="box"><h2 id="vsT" class="st"></h2><div class="vr"><div id="vsA"></div><em class="st">VS</em><div id="vsB"></div></div><div id="vsL"></div><div class="col"><button class="go y" id="vsG">쏘러 가자!</button><button id="vsH">그만하기</button></div></div></section>
 <section class="pan dim" id="pause" hidden><div class="box"><h2>잠깐 멈춤</h2><div class="col"><button class="go" id="res">계속하기</button><button id="hB2">하는 법</button><button id="fsB2">전체 화면</button><button id="oB2">설정</button><button id="quit">처음 화면으로</button></div></div></section>
 <section class="pan dim" id="over" hidden><div class="box"><img id="oI" alt=""><h2 id="oT" class="st"></h2><p id="oS"></p><div class="col"><button class="go" id="nx"></button><button id="home">처음 화면으로</button></div></div></section>
-<section class="pan dim" id="help" hidden><div class="box"><h2>하는 법</h2><div class="how"><b>쏘기</b><span>화면 아무 데나 누르고 <u>뒤로 당겼다가</u> 놓으면 새총처럼 날아가요. 많이 당길수록 멀리!</span><b>아이용</b><span>맞히고 싶은 곳을 톡 치기만 하면 돼요</span><b>컴퓨터</b><span>왼쪽 오른쪽 움직이기, 위 아래 각도, 스페이스를 꾹 눌러 힘 모으기, 1 2 3 무기 고르기</span><b>무기</b><span>동물마다 세 가지. 무지개 단추는 몇 차례 지나거나 맞으면 차올라요</span><b>바람</b><span>위쪽 화살표 쪽으로 탄이 밀려요. 숫자가 클수록 세게</span><b>땅</b><span>터진 자리는 파여요. 발밑을 파서 물에 빠뜨려도 이겨요!</span><b>선물 상자</b><span>체력, 두 번 쏘기, 방패. 다가가거나 맞히면 얻어요</span></div><div class="col"><button class="go" id="hX">알겠어요</button></div></div></section>
+<section class="pan dim" id="help" hidden><div class="box"><h2>하는 법</h2><div class="how"><b>쏘기</b><span>화면 아무 데나 누르고 <u>뒤로 당겼다가</u> 놓으면 새총처럼 날아가요. 많이 당길수록 멀리!</span><b>아이용</b><span>맞히고 싶은 곳을 톡 치기만 하면 돼요</span><b>컴퓨터</b><span>왼쪽 오른쪽 움직이기, 위 아래 각도, 스페이스를 꾹 눌러 힘 모으기, 1 2 3 무기 고르기</span><b>무기</b><span>동물마다 세 가지. 무지개 단추는 몇 차례 지나거나 맞으면 차올라요</span><b>바람</b><span>위쪽 화살표 쪽으로 탄이 밀려요. 숫자가 클수록 세게</span><b>땅</b><span>터진 자리는 파여요. 발밑을 파서 물에 빠뜨려도 이겨요!</span><b>선물 상자</b><span>체력, 두 번 쏘기, 방패. 다가가거나 맞히면 얻어요</span><b>집안 물건</b><span>가끔 첫째 무기가 냉장고, 후라이팬, 세탁기, 밥솥 같은 집안 물건으로 바뀌어요. 그 차례에 바로 쏘세요!</span></div><div class="col"><button class="go" id="hX">알겠어요</button></div></div></section>
 <section class="pan dim" id="opts" hidden><div class="box"><h2>설정</h2><div class="how"><label for="vm">음악</label><input type="range" id="vm" min="0" max="100"><label for="vs_">효과음</label><input type="range" id="vs_" min="0" max="100"><label for="ql">그래픽</label><select id="ql"><option value="auto">자동 (느리면 낮춤)</option><option value="0">높음</option><option value="1">보통</option><option value="2">가벼움</option></select><label for="cC">화면 흔들림 끄기</label><input type="checkbox" id="cC"><label for="fC">속도 표시</label><input type="checkbox" id="fC"></div><div class="col"><button class="go" id="oX">닫기</button></div></div></section>
 <div id="fps" hidden></div><div id="wipe"></div><div id="load"><div><span id="loadT">대포에 화약 넣는 중</span><i></i></div></div>
 <script>addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')));addEventListener('error',()=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
 <script src="../lib/visit.js" data-page="/daepo" data-name="대포"></script>
 <script src="../lib/rank.js"></script>
-<script type="module" src="js/game.js?v=s2"></script>
+<script type="module" src="js/game.js?v=s3"></script>
 </body>
 </html>
