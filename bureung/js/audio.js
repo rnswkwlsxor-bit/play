@@ -5,18 +5,18 @@ const T = [
   { r: 65, b: 138, s: [0, 2, 4, 5, 7, 9, 11], c: [0, 5, 3, 4, 0, 5, 3, 4], m: [0, _, 2, 4, 4, _, _, 2, 5, _, 4, _, 2, _, 0, _, 3, _, _, 5, 7, _, 5, _, 4, _, 1, _, 1, _, _, _, 4, _, _, 4, 5, _, 7, _, 9, 7, 5, _, 4, _, _, _, 3, _, 5, _, 3, _, 1, _, 0, _, 0, 2, 0, _, _, _] },
   { r: 59, b: 144, s: [0, 2, 3, 5, 7, 8, 10], c: [0, 5, 2, 6, 0, 5, 3, 4], m: [0, _, _, 4, _, _, 3, _, 2, _, 1, _, 2, _, 4, _, 5, _, _, 4, _, _, 2, _, 4, _, 3, 2, 1, _, _, _, 0, _, _, 4, _, _, 6, _, 7, _, 6, _, 4, _, 5, _, 5, _, 4, _, 3, _, 2, _, 1, _, 2, _, 0, _, _, _] }
 ], hz = m => 440 * 2 ** ((m - 69) / 12), nt = (S, d) => S.r + S.s[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
-const buf = (n, f, ch = 1) => { const b = C.createBuffer(ch, n, SR); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); f(d, c); } return b; };
+const buf = (n, f, ch = 1, sr = SR) => { const b = C.createBuffer(ch, n, sr); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); f(d, c); } return b; };
 /* 엔진: 4기통. 한 번 터질 때마다 배기관이 울리는 모양을 이어 붙인다 */
 function engineBuf(rpm, bright, seed) {
   const fire = rpm / 60 * 2, cyc = 12, n = Math.round(SR / fire * 4 * cyc), P = SR / fire; let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647 * 2 - 1; const am = Array.from({ length: 4 * cyc }, (_, k) => [1, .82, .94, .76][k % 4] * (1 + R() * .07)), off = Array.from({ length: 4 * cyc }, () => R() * P * .018);
   return buf(n, d => { const modes = bright ? [[118, 26, .9], [236, 34, .8], [410, 48, .75], [690, 70, .5], [1150, 110, .34], [1900, 170, .2]] : [[72, 17, 1], [128, 24, .95], [215, 34, .7], [370, 52, .42], [640, 85, .2], [1050, 130, .09]]; for (let k = 0; k < am.length; k++) { const st = k * P + off[k]; for (let i = 0; i < P * 5; i++) { const t = i / SR; let v = 0; for (const [f, dc, a] of modes) v += a * Math.sin(6.2832 * f * t + f * .01) * Math.exp(-t * dc); v += R() * Math.exp(-t * (bright ? 210 : 300)) * (bright ? .5 : .28); d[(Math.floor(st + i) % n + n) % n] += v * am[k] * Math.min(1, i / 14); } } let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] = Math.tanh(d[i] / m * 1.7) * .8; });
 }
 export function start() {
-  if (C) { C.state === 'suspended' && C.resume(); return; } try { C = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } init(); next = C.currentTime + .1; setInterval(tick, 40);
+  if (C) { C.state === 'suspended' && C.resume(); return; } try { C = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } try { init(); } catch (e) { console.warn(e); C = null; return; } next = C.currentTime + .1; setInterval(tick, 40);
 }
 function init() {
   const lim = C.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 6; lim.attack.value = .004; lim.release.value = .16; lim.connect(C.destination); mus = C.createGain(); sfx = C.createGain(); mus.connect(lim); sfx.connect(lim); nb = buf(SR * 2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
-  rev = C.createConvolver(); rev.buffer = buf(SR * 1.5 | 0, d => { let l = 0; for (let i = 0; i < d.length; i++) { l += ((Math.random() * 2 - 1) - l) * .45; d[i] = l * Math.exp(-i / SR * 4.4) * .9; } }, 2); const rg = C.createGain(); rg.gain.value = .3; rev.connect(rg).connect(lim); volume(vol.m, vol.s);
+  rev = C.createConvolver(); const sr = C.sampleRate; rev.buffer = buf(sr * 1.5 | 0, d => { let l = 0; for (let i = 0; i < d.length; i++) { l += ((Math.random() * 2 - 1) - l) * .45; d[i] = l * Math.exp(-i / sr * 4.4) * .9; } }, 2, sr); const rg = C.createGain(); rg.gain.value = .3; rev.connect(rg).connect(lim); volume(vol.m, vol.s);
 }
 export function volume(m, s) { vol = { m, s }; if (C) { mus.gain.value = m * .5; sfx.gain.value = s * .8; } }
 export const pause = p => C && (p ? C.suspend() : C.resume()), setSong = (i, f = 1) => { if (i !== song) step = 0; song = i; fast = f; };
