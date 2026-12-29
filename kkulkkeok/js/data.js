@@ -1,5 +1,6 @@
 // 수치표: 난이도, 강화, 적, 보스 이름
 export const DIFF = {
+  kid: { n: '아이용', hp: 12, spd: .55, ehp: .45, rate: 1.8 },
   easy: { n: '순한맛', hp: 8, spd: .78, ehp: .8, rate: 1.3 },
   normal: { n: '보통맛', hp: 5, spd: 1, ehp: 1, rate: 1 },
   hot: { n: '매운맛', hp: 4, spd: 1.2, ehp: 1.3, rate: .8 }

@@ -37,6 +37,7 @@ function hurtPlayer(p, x, z) {
   if (p.pot) { p.pot = false; p.potT = 14 / (up('pot') || 1); p.inv = .8; burst(p.x, 1, p.z, 20, JADE, 7); pop(p.x, 2.4, p.z, '솥뚜껑이 막았다!', '#7dffd9', 20); A.play('perfect'); return; }
   p.hp--; p.inv = 1.35; G.combo = 0; shake(.8); freeze(.09); A.play('hurt'); burst(p.x, 1, p.z, 22, [1.5, .3, .3], 8); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
   const a = Math.atan2(p.z - z, p.x - x); p.vx = Math.cos(a) * 9; p.vz = Math.sin(a) * 9; fx.sparks(p.x, 1, p.z, 20, 11, [1.6, .3, .35], .4); W.flash(p.x, p.z, [1, .2, .25], 40); W.shock(p.x, p.z, .7); buzz(70); p.inh = false; p.lock = true;
+  if (p.hp <= 0 && G.dk === 'kid') { p.hp = maxHp(); p.inv = 4; G.bul.length = 0; W.shock(p.x, p.z, 1.4); pop(p.x, 2.4, p.z, '다시 힘내자!', '#8dffb0', 30, 1.6); A.play('heal'); return; }
   if (p.hp <= 0) { p.hp = 0; p.down = true; p.rev = 0; p.belly = 0; p.spitQ.length = 0; if (!alive().length) lose(); else pop(p.x, 2, p.z, '구해 줘!', '#ffd257', 24, 1.6); }
 }
 function heal(p, n) { if (p.down) return; const h = Math.min(maxHp(), p.hp + n); if (h > p.hp) { p.hp = h; pop(p.x, 2.3, p.z, '체력 +' + n, '#8dffb0', 20); A.play('heal'); burst(p.x, 1, p.z, 12, [.4, 1.3, .6], 4); } }
@@ -114,7 +115,7 @@ function updUlt(dt) {
 const TL = makeTools({ G, W, fx, S, ARENA, up, hurt, blast, coins, pop, shake, buzz, play: A.play, nearEnemy, burst, toast: s => toast(s), touch: () => document.body.classList.contains('touch'), seen: { get: () => store.get('tool', false), set: () => store.set('tool', true) } });
 /* ================= 한 걸음 ================= */
 function step(dt) {
-  G.t += dt; G.clock += dt; if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
+  G.t += dt; G.clock += dt; if (G.dk === 'kid' && G.clock % 10 < dt) for (const p of G.pl) heal(p, 1); if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
   for (const p of G.pl) updPlayer(p, dt);
   for (const e of [...G.en]) if (!e.gone) updEnemy(e, dt);
   TL.step(dt); updBullets(dt); updShots(dt); updMisc(dt); if (G.state === 'play') flow(dt);
@@ -157,7 +158,7 @@ function updEnemy(e, dt) {
   for (const p of G.pl) { if (p.down) continue; if (hyp(p.x - e.x, p.z - e.z) < e.r + .32) hurtPlayer(p, e.x, e.z); if (e.segs) for (const s of e.segs) if (hyp(p.x - s.x, p.z - s.z) < s.r + .2) { hurtPlayer(p, s.x, s.z); break; } }
 }
 function updBullets(dt) {
-  const B = G.bul, R = range(), c = cap(), iron = up('iron');
+  const B = G.bul, R = range(), c = cap(), iron = up('iron') || G.dk === 'kid'; // 아이용은 보라 탄도 먹을 수 있다
   for (const p of G.pl) { p.res = 0; } for (const b of B) if (b.suck) b.suck.res += b.p ? 3 : b.pf ? 2 : 1;
   for (let i = B.length - 1; i >= 0; i--) {
     const b = B[i]; b.age += dt;
@@ -203,7 +204,7 @@ function updMisc(dt) {
 function buildWave() {
   const s = G.stage, w = G.wave, q = G.queue = []; G.boss = null; G.clearT = 0;
   if (w === 3) { q.push({ dl: .6, L: [[BOSS[s]]] }); return; }
-  let b = (5 + w * 2.8 + s * 4 + G.loop * 4) * 2 * (G.pl.length > 1 ? 1.35 : 1); const pool = POOL[s].slice(0, s ? 2 + w + (s > 1) : w + 1), L = []; if (w === 0) { L.push(pool[0]); b -= EN[pool[0]].cost; } while (b > .9) { const t = pool[Math.random() * pool.length | 0]; L.push(t); b -= EN[t].cost; } if (w === 2) L.push([POOL[s][(Math.random() * 2) | 0], true]);
+  let b = (5 + w * 2.8 + s * 4 + G.loop * 4) * (G.dk === 'kid' ? 1.2 : 2) * (G.pl.length > 1 ? 1.35 : 1); const pool = POOL[s].slice(0, s ? 2 + w + (s > 1) : w + 1), L = []; if (w === 0) { L.push(pool[0]); b -= EN[pool[0]].cost; } while (b > .9) { const t = pool[Math.random() * pool.length | 0]; L.push(t); b -= EN[t].cost; } if (w === 2) L.push([POOL[s][(Math.random() * 2) | 0], true]);
   const per = 3 + (s > 0) + (s > 2) + (G.pl.length > 1); for (let i = 0; i < L.length; i += per) q.push({ dl: i ? 9 : .5, L: L.slice(i, i + per).map(t => Array.isArray(t) ? t : [t]) });
 }
 function flow(dt) {
@@ -219,7 +220,7 @@ function waveDone() {
   TL.clear(); G.bul.length = 0; for (const o of G.items) G.score += o.k === 'coin' ? 10 : 100; G.items.length = 0; G.clearT = 0; for (const p of G.pl) if (p.down) { p.down = false; p.hp = 2; }
   if (G.wave === 3) { for (const p of G.pl) heal(p, 2); G.ult = Math.min(3 + up('gold'), G.ult + 1); if (G.stage === 3) return win(); }
   // 고르기는 계절마다 두 번(둘째 물결 뒤, 우두머리 뒤)만. 나머지 물결은 흔한 부적을 저절로 받고 바로 이어진다
-  if (G.wave === 1 || G.wave === 3) return openCards(G.wave === 3); for (const p of G.pl) heal(p, 1); const L = UP.filter(u => !u.r && up(u.id) < u.max), u = L[Math.random() * L.length | 0]; if (u) { grant(u); G.gift = `저절로 받은 부적: ${u.n}`; A.play('perfect'); } nextWave();
+  if (G.dk !== 'kid' && (G.wave === 1 || G.wave === 3)) return openCards(G.wave === 3); for (const p of G.pl) heal(p, 1); const L = UP.filter(u => !u.r && up(u.id) < u.max), u = L[Math.random() * L.length | 0]; if (u) { grant(u); G.gift = `저절로 받은 부적: ${u.n}`; A.play('perfect'); } nextWave();
 }
 function nextWave() {
   if (G.wave === 3) { G.wave = 0; G.stage++; wipe(() => { W.season(G.stage); place(); begin(); }); } else { G.wave++; begin(); }
@@ -275,7 +276,7 @@ function again() { if ($('again').dataset.w) { G.loop++; G.stage = -1; G.wave = 
 function title() { wipe(() => { wipeAll(); G.state = 'title'; G.pl = []; G.tut = null; W.season(0); document.body.classList.remove('playing'); $('tip').hidden = $('skip').hidden = true; models[0].root.visible = true; models[1].root.visible = true; A.setSong(0, false); menu(); show('title'); }); }
 let dk = store.get('dk', 'normal'), duo = false;
 function menu() {
-  $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === dk}">${d.n}</button>`).join(''); $('hero').hidden = duo; $('hero').innerHTML = NAME.map((n, i) => `<button data-h="${i}" aria-pressed="${i === hero}">${n}깨비</button>`).join(''); $('p1').setAttribute('aria-pressed', !duo); $('p2').setAttribute('aria-pressed', duo); const b = store.get('best', {})[dk + (duo ? '2' : '')]; $('best').textContent = b ? `최고 점수 ${b.toLocaleString()}` : { easy: '체력 8칸, 탄이 느립니다. 처음이거나 아이와 할 때 좋아요', normal: '체력 5칸, 기본 난이도', hot: '체력 4칸, 탄이 빠르고 적이 단단합니다' }[dk]; $('keys2').hidden = !duo; const s = store.get('save'); $('cont').hidden = !s; if (s) $('cont').textContent = `이어하기 (${SEASONS[s.stage].name} ${s.wave === 3 ? '우두머리' : s.wave + 1 + '번째 물결'}${s.duo ? ', 2인' : ''})`;
+  $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === dk}">${d.n}</button>`).join(''); $('hero').hidden = duo; $('hero').innerHTML = NAME.map((n, i) => `<button data-h="${i}" aria-pressed="${i === hero}">${n}깨비</button>`).join(''); $('p1').setAttribute('aria-pressed', !duo); $('p2').setAttribute('aria-pressed', duo); const b = store.get('best', {})[dk + (duo ? '2' : '')]; $('best').textContent = b ? `최고 점수 ${b.toLocaleString()}` : { kid: '6살도 할 수 있어요. 탄이 아주 느리고, 쓰러지지 않아요', easy: '체력 8칸, 탄이 느립니다. 처음이거나 아이와 할 때 좋아요', normal: '체력 5칸, 기본 난이도', hot: '체력 4칸, 탄이 빠르고 적이 단단합니다' }[dk]; $('keys2').hidden = !duo; const s = store.get('save'); $('cont').hidden = !s; if (s) $('cont').textContent = `이어하기 (${SEASONS[s.stage].name} ${s.wave === 3 ? '우두머리' : s.wave + 1 + '번째 물결'}${s.duo ? ', 2인' : ''})`;
 }
 const H = {}; const set = (id, v) => { if (H[id] !== v) { H[id] = v; $(id).innerHTML = v; } };
 function hud() {
