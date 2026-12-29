@@ -129,7 +129,8 @@ function updPlayer(p, dt) {
   if (p.lock && !I.eat) p.lock = false;
   if (I.eat && !p.lock && p.breath > .05) { if (!p.inh) { p.inh = true; p.inT = 0; A.play('inhale'); } p.inT += dt; p.breath -= dt / (1.35 * (1 + up('lung') * .35)); if (p.breath <= 0) { p.breath = 0; p.lock = true; spit(p); } }
   else { if (p.inh) spit(p); p.breath = Math.min(1, p.breath + dt / 1.05); }
-  const sp = 6.4 * (1 + up('boots') * .11) * (p.inh ? .62 : 1);
+  if (p.dT > 0 && up('wind')) p.wT = 2; else if (p.wT > 0) { p.wT -= dt; if (Math.random() < .5) fx.emit(p.x, .35, p.z, -p.vx * .2, .6, -p.vz * .2, .35, .45, .6, 1.1, 1.4, S.SOFT); }
+  const sp = 6.4 * (1 + up('boots') * .15 + up('wind') * .12 + (p.wT > 0 ? .15 + up('wind') * .1 : 0)) * (p.inh ? .62 : 1);
   if (p.dT > 0) { p.dT -= dt; p.vx = Math.cos(p.da) * 21; p.vz = Math.sin(p.da) * 21; fx.emit(p.x, .8, p.z, 0, 0, 0, .3, 1, p.i ? 1 : .2, .6, p.i ? .4 : 1, S.SOFT); if (up('trail')) G.fires.push({ x: p.x, z: p.z, t: 1.6, tick: 0 }); }
   else { const k = Math.min(1, dt * 14); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k; }
   p.x += p.vx * dt; p.z += p.vz * dt; const q = hyp(p.x, p.z), R = ARENA - .5; if (q > R) { p.x *= R / q; p.z *= R / q; } if (G.tut) G.tut.move += hyp(p.vx, p.vz) * dt;
@@ -257,14 +258,14 @@ function wipe(f) { G.state = 'wipe'; const w = $('wipe'); w.className = 'in'; se
 let toT; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(toT); toT = setTimeout(() => $('toast').className = '', 1900); }
 let anT; function announce(a, b) { $('anA').textContent = a; $('anB').textContent = b || ''; const n = $('ann'); n.className = ''; void n.offsetWidth; n.className = 'on'; clearTimeout(anT); anT = setTimeout(() => n.className = '', 2300); }
 let offer = [];
-function roll(boss) { const L = UP.filter(u => up(u.id) < u.max), out = []; while (out.length < 3 && L.length) { const w = L.map(u => boss ? [2, 5, 6][u.r] : [6, 3.2, .7][u.r]), t = w.reduce((a, b) => a + b); let r = Math.random() * t, i = 0; while ((r -= w[i]) > 0) i++; out.push(L.splice(i, 1)[0]); } return out; }
+function roll(boss) { const L = UP.filter(u => up(u.id) < u.max), out = []; while (out.length < 3 && L.length) { const w = L.map(u => (boss ? [2, 5, 6][u.r] : [6, 3.2, .7][u.r]) * (u.id === 'boots' || u.id === 'wind' ? 1.8 : 1)), t = w.reduce((a, b) => a + b); let r = Math.random() * t, i = 0; while ((r -= w[i]) > 0) i++; out.push(L.splice(i, 1)[0]); } return out; }
 function openCards(boss) { G.state = 'cards'; G.cb = boss; offer = roll(boss); if (!offer.length) return nextWave(); A.play('card'); drawCards(); show('cards'); }
 function drawCards() {
   $('list').innerHTML = offer.map((u, i) => `<button class="card r${u.r}" data-i="${i}" style="--i:${i}"><span class="rar">${RN[u.r]}</span><b class="seal">${u.c}</b><strong>${u.n}</strong><span class="ds">${u.d}</span><span class="lv">${Array.from({ length: u.max }, (_, k) => `<i class="${k < up(u.id) ? 'on' : k === up(u.id) ? 'nx' : ''}"></i>`).join('')}</span></button>`).join('');
   $('rr').textContent = `다시 뽑기 (${G.rr}번 남음)`; $('rr').disabled = G.rr < 1; $('ctitle').textContent = G.cb ? '우두머리의 부적' : '부적을 고르세요';
 }
 function grant(u) { G.up[u.id] = up(u.id) + 1; if (u.id === 'heart') G.pl.forEach(p => p.hp = Math.min(maxHp(), p.hp + 2)); if (u.id === 'gold') G.ult++; if (u.id === 'pot') G.pl.forEach(p => p.pot = true); }
-function pick(i) { const u = offer[i]; if (!u || G.state !== 'cards') return; grant(u); A.play('perfect'); show(null); nextWave(); for (const p of G.pl) { const c = [GOLD, JADE, [1.3, .6, 1.6]][u.r]; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; fx.emit(p.x + Math.cos(a) * .9, .2 + i * .05, p.z + Math.sin(a) * .9, -Math.sin(a) * 3, rnd(2, 5), Math.cos(a) * 3, .8, .32, ...c, S.STAR, 0, 1); } fx.emit(p.x, 4, p.z, 0, 0, 0, .7, 1.1, ...c, S.PILLAR); W.flash(p.x, p.z, c, 45); } }
+function pick(i) { const u = offer[i]; if (!u || G.state !== 'cards') return; grant(u); A.play('perfect'); show(null); nextWave(); for (const p of G.pl) { const c = [[.45, 1.4, .5], [.35, .8, 1.6], GOLD][u.r]; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; fx.emit(p.x + Math.cos(a) * .9, .2 + i * .05, p.z + Math.sin(a) * .9, -Math.sin(a) * 3, rnd(2, 5), Math.cos(a) * 3, .8, .32, ...c, S.STAR, 0, 1); } fx.emit(p.x, 4, p.z, 0, 0, 0, .7, 1.1, ...c, S.PILLAR); W.flash(p.x, p.z, c, 45); } }
 function result(won) {
   const b = store.get('best', {}), k = G.dk + (G.pl.length > 1 ? '2' : ''), nw = G.score > (b[k] || 0); if (nw) { b[k] = G.score; store.set('best', b); } const m = Math.floor(G.clock / 60), s = String(Math.floor(G.clock % 60)).padStart(2, '0');
   $('oT').textContent = won ? '사계절의 밤을 지켰다!' : '배탈이 났다…'; $('oS').textContent = won ? '도깨비 마을에 다시 등불이 켜졌습니다' : `${SEASONS[G.stage].name} ${G.wave === 3 ? '우두머리' : G.wave + 1 + '번째 물결'}에서 쓰러졌습니다`; $('oP').textContent = G.score.toLocaleString(); $('oN').hidden = !nw;
