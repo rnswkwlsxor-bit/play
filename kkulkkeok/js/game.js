@@ -228,6 +228,7 @@ const place = () => { G.pl.forEach((p, i) => { p.x = G.pl.length > 1 ? (i ? 1.5 
 function save() { store.set('save', { v: 1, dk: G.dk, duo: G.pl.length > 1, hero: G.pl[0].i, stage: G.stage, wave: G.wave, loop: G.loop, up: G.up, hp: G.pl.map(p => p.hp), score: G.score, ult: G.ult, rr: G.rr, stat: G.stat, clock: G.clock }); }
 function wipeAll() { TL.reset(); for (const e of [...G.en]) remove(e); for (const k of ['bul', 'shots', 'items', 'warns', 'fires', 'bolts', 'pops', 'queue', 'late']) G[k].length = 0; G.cine = null; ultA = null; club.visible = false; G.boss = null; G.slow = 1; G.slowT = 0; G.frz = 0; }
 function start(dk, duo, sv) {
+  window.visit?.hit('시작');
   wipeAll(); G.dk = dk; G.D = DIFF[dk]; G.up = sv?.up || {}; G.stage = sv?.stage || 0; G.wave = sv?.wave || 0; G.loop = sv?.loop || 0; G.score = sv?.score || 0; G.ult = sv?.ult ?? 3; G.rr = sv?.rr ?? 2; G.stat = sv?.stat || { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = sv?.clock || 0; G.combo = 0; G.tut = null;
   G.pl = Array.from({ length: duo ? 2 : 1 }, (_, i) => newPlayer(i, duo ? 2 : 1, duo ? i : sv?.hero ?? hero)); if (sv?.hp) G.pl.forEach((p, i) => p.hp = Math.max(2, sv.hp[i] || 2)); models.forEach(m => m.root.visible = G.pl.some(p => p.m === m)); touchUI();
   wipe(() => { show(null); W.season(G.stage); place(); document.body.classList.add('playing'); if (!sv && !store.get('seen', false)) startTut(); else begin(); });
@@ -264,10 +265,10 @@ function pick(i) { const u = offer[i]; if (!u || G.state !== 'cards') return; G.
 function result(won) {
   const b = store.get('best', {}), k = G.dk + (G.pl.length > 1 ? '2' : ''), nw = G.score > (b[k] || 0); if (nw) { b[k] = G.score; store.set('best', b); } const m = Math.floor(G.clock / 60), s = String(Math.floor(G.clock % 60)).padStart(2, '0');
   $('oT').textContent = won ? '사계절의 밤을 지켰다!' : '배탈이 났다…'; $('oS').textContent = won ? '도깨비 마을에 다시 등불이 켜졌습니다' : `${SEASONS[G.stage].name} ${G.wave === 3 ? '우두머리' : G.wave + 1 + '번째 물결'}에서 쓰러졌습니다`; $('oP').textContent = G.score.toLocaleString(); $('oN').hidden = !nw;
-  $('oL').innerHTML = [['삼킨 탄', G.stat.eat], ['완벽하게 삼키기', G.stat.perfect], ['물리친 적', G.stat.kill], ['최대 연속', G.stat.max], ['걸린 시간', `${m}:${s}`]].map(([a, b]) => `<li><span>${a}</span><b>${typeof b === 'number' ? b.toLocaleString() : b}</b></li>`).join(''); $('again').textContent = won ? '무한의 밤으로 계속' : '이 물결부터 다시 (점수 절반)'; $('again').dataset.w = won ? 1 : ''; show('over'); document.body.classList.remove('playing');
+  $('oL').innerHTML = [['삼킨 탄', G.stat.eat], ['완벽하게 삼키기', G.stat.perfect], ['물리친 적', G.stat.kill], ['최대 연속', G.stat.max], ['걸린 시간', `${m}:${s}`]].map(([a, b]) => `<li><span>${a}</span><b>${typeof b === 'number' ? b.toLocaleString() : b}</b></li>`).join(''); $('again').textContent = won ? '무한의 밤으로 계속' : '이 물결부터 다시 (점수 절반)'; $('again').dataset.w = won ? 1 : ''; window.visit?.ask(); show('over'); document.body.classList.remove('playing');
 }
 function lose() { G.state = 'over'; G.slow = .3; G.slowT = 1; A.play('lose'); setTimeout(() => { if (G.state === 'over') result(false); }, G.fast ? 0 : 1100); }
-function win() { G.state = 'over'; A.play('win'); store.set('won', true); store.set('save', null); setTimeout(() => result(true), G.fast ? 0 : 700); }
+function win() { window.visit?.hit('끝까지깸'); G.state = 'over'; A.play('win'); store.set('won', true); store.set('save', null); setTimeout(() => result(true), G.fast ? 0 : 700); }
 function again() { if ($('again').dataset.w) { G.loop++; G.stage = -1; G.wave = 3; document.body.classList.add('playing'); show(null); nextWave(); } else { const s = store.get('save'); if (s) start(s.dk, s.duo, { ...s, score: s.score >> 1, ult: Math.max(1, s.ult), hp: s.hp.map(h => Math.max(h, 3)) }); else title(); } }
 function title() { wipe(() => { wipeAll(); G.state = 'title'; G.pl = []; G.tut = null; W.season(0); document.body.classList.remove('playing'); $('tip').hidden = $('skip').hidden = true; models[0].root.visible = true; models[1].root.visible = true; A.setSong(0, false); menu(); show('title'); }); }
 let dk = store.get('dk', 'normal'), duo = false;
