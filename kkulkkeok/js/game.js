@@ -2,24 +2,29 @@ import { World, S, ARENA, SEASONS } from './engine.js';
 import { dokkaebi, enemy, goldClub, tool, toolKeys } from './models.js';
 import { makeTools, TN } from './tools.js';
 import { DIFF, UP, RN, EN, POOL, BOSS } from './data.js';
+import { HEROES } from './tale.js';
 import { makeAI } from './bosses.js';
+import { makeFuse } from './fuse.js';
+import { makeHaz } from './hazards.js';
+import { makeHero } from './hero.js';
+import { makeStory } from './story.js';
 import * as A from './audio.js';
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('kkulkkeok.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('kkulkkeok.' + k) : localStorage.setItem('kkulkkeok.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ m: .6, s: .8, shake: true, q: 'auto' }, store.get('opt', {}));
 const W = new World($('gl')), fx = W.fx, T = $('txt'), tx = T.getContext('2d');
-const KC = { lantern: [1.5, .5, .2], mushroom: [1.4, .35, .6], kite: [.5, .8, 1.5], stone: [1.2, .8, .4], toad: [1, .3, 1.5], drum: [1.5, .4, .25], ice: [.45, 1, 1.6], frost: [.5, .95, 1.6], imugi: [.3, 1.3, 1] };
+const KC = { lantern: [1.5, .5, .2], mushroom: [1.4, .35, .6], kite: [.5, .8, 1.5], stone: [1.2, .8, .4], toad: [1, .3, 1.5], drum: [1.5, .4, .25], ice: [.45, 1, 1.6], frost: [.5, .95, 1.6], imugi: [.3, 1.3, 1], moon: [.9, .5, 1.6], jar: [.9, .4, 1.4] };
 const EAT = [1, .47, .08], PSN = [.85, .2, 1], JADE = [.25, 1.1, .85], GOLD = [1.3, .85, .2], HOT = [1.5, .5, .1];
 
 const G = { state: 'title', D: DIFF.normal, dk: 'normal', stage: 0, wave: 0, loop: 0, up: {}, pl: [], en: [], bul: [], shots: [], items: [], warns: [], fires: [], bolts: [], pops: [], queue: [], score: 0, combo: 0, comboT: 0, ult: 3, rr: 2, t: 0, clock: 0, frz: 0, slow: 1, slowT: 0, stat: { eat: 0, perfect: 0, kill: 0, max: 0 }, tut: null, clearT: 0, late: [], cine: null };
-const up = id => G.up[id] || 0;
+const up = id => G.up[id] || 0, tr = id => G.tr?.[id] || 0, pow = () => 1 + tr('pow') * .1; Object.assign(G, { st: null, tr: null, stop: 0, hits: 0, lamp: null, emb: null });
 
 /* ================= 플레이어 ================= */
-const models = [dokkaebi(0), dokkaebi(1)]; models.forEach(m => { m.root.visible = false; W.scene.add(m.root); });
-const NAME = ['도율', '도하']; let hero = store.get('hero', 0);
-const newPlayer = (i, n, c = i) => ({ i: c, m: models[c], x: n > 1 ? (i ? 1.5 : -1.5) : 0, z: 3, vx: 0, vz: 0, face: -Math.PI / 2, hp: maxHp(), belly: 0, res: 0, breath: 1, inh: false, inT: 0, lock: false, dT: 0, dCd: 0, inv: 1, da: 0, sparkT: 0, potT: 0, pot: up('pot') > 0, vamp: 0, down: false, rev: 0, sq: 0, sqv: 0, walk: 0, swing: 0, open: 0, spitQ: [], I: { x: 0, z: 0, eat: false, dash: false, ult: false, thr: false }, tool: null, big: 0 });
-const maxHp = () => G.D.hp + up('heart'), cap = () => 10 + up('belly') * 4, range = () => 3.3 * (1 + up('wide') * .18), alive = () => G.pl.filter(p => !p.down);
+const models = HEROES.map((_, i) => dokkaebi(i)); models.forEach(m => { m.root.visible = false; W.scene.add(m.root); });
+const NAME = HEROES.map(h => h.n.replace('깨비', '')); let hero = store.get('hero', 0);
+const newPlayer = (i, n, c = i) => ({ i: c, m: models[c], x: n > 1 ? (i ? 1.5 : -1.5) : 0, z: 3, vx: 0, vz: 0, face: -Math.PI / 2, hp: maxHp(), belly: 0, res: 0, breath: 1, inh: false, inT: 0, lock: false, dT: 0, dCd: 0, inv: 1, da: 0, sparkT: 0, potT: 0, pot: up('pot') > 0, vamp: 0, down: false, rev: 0, sq: 0, sqv: 0, walk: 0, swing: 0, open: 0, spitQ: [], I: { x: 0, z: 0, eat: false, dash: false, ult: false, thr: false }, tool: null, big: 0, sk: .35, rk: 0, moto: 0 });
+const maxHp = () => G.D.hp + up('heart') + tr('hp'), cap = () => 10 + up('belly') * 4 + tr('cap'), range = () => 3.3 * (1 + up('wide') * .18), alive = () => G.pl.filter(p => !p.down);
 function near(x, z) { let b = null, d = 1e9; for (const p of G.pl) { if (p.down) continue; const q = hyp(p.x - x, p.z - z); if (q < d) { d = q; b = p; } } return b || G.pl[0] || { x: 0, z: 0 }; }
 function nearEnemy(x, z, r = 99, skip) { let b = null, d = r; for (const e of G.en) { if (e.hp <= 0 || e.born > 0 || e === skip) continue; const q = hyp(e.x - x, e.z - z) - e.r; if (q < d) { d = q; b = e; } } return b; }
 
@@ -35,7 +40,7 @@ const burst = (x, y, z, n, c, sp = 6) => fx.burst(x, y, z, n, sp, .6, .34, c);
 function hurtPlayer(p, x, z) {
   if (p.inv > 0 || p.down || G.state !== 'play' || G.tut) { if (G.tut && p.inv <= 0) { p.inv = .8; shake(.3); A.play('hurt'); pop(p.x, 2, p.z, '앗!', '#ff8f8f', 24); } return; }
   if (p.pot) { p.pot = false; p.potT = 14 / (up('pot') || 1); p.inv = .8; burst(p.x, 1, p.z, 20, JADE, 7); pop(p.x, 2.4, p.z, '솥뚜껑이 막았다!', '#7dffd9', 20); A.play('perfect'); return; }
-  p.hp--; p.inv = 1.35; G.combo = 0; shake(.8); freeze(.09); A.play('hurt'); burst(p.x, 1, p.z, 22, [1.5, .3, .3], 8); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
+  p.hp--; G.hits++; p.inv = 1.35; G.combo = 0; shake(.8); freeze(.09); A.play('hurt'); burst(p.x, 1, p.z, 22, [1.5, .3, .3], 8); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
   const a = Math.atan2(p.z - z, p.x - x); p.vx = Math.cos(a) * 9; p.vz = Math.sin(a) * 9; fx.sparks(p.x, 1, p.z, 20, 11, [1.6, .3, .35], .4); W.flash(p.x, p.z, [1, .2, .25], 40); W.shock(p.x, p.z, .7); buzz(70); p.inh = false; p.lock = true;
   if (p.hp <= 0 && G.dk === 'kid') { p.hp = maxHp(); p.inv = 4; G.clr = 1; W.shock(p.x, p.z, 1.4); pop(p.x, 2.4, p.z, '다시 힘내자!', '#8dffb0', 30, 1.6); A.play('heal'); return; }
   if (p.hp <= 0) { p.hp = 0; p.down = true; p.rev = 0; p.belly = 0; p.spitQ.length = 0; if (!alive().length) lose(); else pop(p.x, 2, p.z, '구해 줘!', '#ffd257', 24, 1.6); }
@@ -43,7 +48,7 @@ function hurtPlayer(p, x, z) {
 function heal(p, n) { if (p.down) return; const h = Math.min(maxHp(), p.hp + n); if (h > p.hp) { p.hp = h; pop(p.x, 2.3, p.z, '체력 +' + n, '#8dffb0', 20); A.play('heal'); burst(p.x, 1, p.z, 12, [.4, 1.3, .6], 4); } }
 
 function eat(p, b, perfect) {
-  const v = b.p ? 3 : perfect ? 2 : 1, c = cap(); p.belly = Math.min(c, p.belly + v); G.stat.eat++; G.score += perfect ? 20 : 5; p.sqv += 2.2; bumpCombo();
+  const v = b.p ? 3 : perfect ? 2 : 1, c = cap(); p.belly = Math.min(c, p.belly + v); G.stat.eat++; G.score += perfect ? 20 : 5; p.sqv += 2.2; bumpCombo(); HR.eat(p, v); FU.eat();
   if (perfect) { G.stat.perfect++; A.play('perfect'); buzz(15); fx.sparks(p.x, 1.2, p.z, 9, 8, JADE, .28); W.flash(p.x, p.z, JADE, 26); pop(p.x, 2.5, p.z, '완벽!', '#7dffd9', 24); fx.emit(p.x, 1, p.z, 0, 0, 0, .3, .4, .3, 1.3, 1, S.RING, 0, 0, 3); } else A.play('eat', p.belly); fx.emit(p.x, 1.2, p.z, 0, .5, 0, .16, .7, 1.4, .7, .2, S.STAR);
   if (up('vamp')) { p.vamp++; if (p.vamp >= 45 / up('vamp')) { p.vamp = 0; heal(p, 1); } }
   if (p.belly >= c && !p.full) { p.full = true; pop(p.x, 2.8, p.z, '만복!', '#ffd257', 30, 1); } if (G.tut) G.tut.eat++;
@@ -51,11 +56,11 @@ function eat(p, b, perfect) {
 function spit(p) {
   p.inh = false; for (const b of G.bul) if (b.suck === p) { b.dead = true; eat(p, b, b.pf); } p.res = 0;
   const n = p.belly; if (!n) return; const full = n >= cap(); p.belly = 0; p.full = false; p.swing = 1; p.sqv -= 6;
-  const dmg = 10 * (1 + up('spice') * .25), fire = (k, dl, sh) => p.spitQ.push({ dl, d: dmg * k, sh });
+  const dmg = 10 * (1 + up('spice') * .25) * pow(), fire = (k, dl, sh) => p.spitQ.push({ dl, d: dmg * k, sh });
   const go = (k, off, sh) => { if (full) fire(n * 1.5 * (up('feast') ? 2 : 1) * k, off, { ...sh, mega: true }); else { const c = Math.min(n, 14); for (let i = 0; i < c; i++) fire(n / c * k, off + i * .032, sh); } };
   go(1, 0, {}); if (up('twin')) go(.5, .28, { tw: true });
   { const a = p.face, fxx = p.x + Math.cos(a) * .8, fzz = p.z + Math.sin(a) * .8; fx.sparks(fxx, 1.2, fzz, full ? 34 : 6 + n, full ? 17 : 11, HOT, full ? .5 : .32, a, full ? 1.5 : 1.1, .5); fx.emit(fxx, 1.2, fzz, Math.cos(a) * 3, 0, Math.sin(a) * 3, .16, full ? 2.6 : 1.3, 1.6, .7, .2, S.FLAME); fx.smoke(fxx, 1, fzz, full ? 7 : 2, 3, full ? .8 : .45, [.32, .24, .26], .7); W.flash(fxx, fzz, HOT, full ? 60 : 22); if (full) { W.shock(p.x, p.z, 1); buzz(45); p.vx -= Math.cos(a) * 9; p.vz -= Math.sin(a) * 9; } }
-  if (full) { A.play('mega'); shake(.55); pop(p.x, 2.8, p.z, '만복포!!', '#ff9a3c', 34, 1); } else A.play('spit', n);
+  if (full) { A.play('mega'); shake(.55); pop(p.x, 2.8, p.z, '만복포!!', '#ff9a3c', 34, 1); } else A.play('spit', n); FU.spit(p, n, full); HR.spit(p);
   if (up('zap')) { let x = p.x, z = p.z, sk = null; for (let i = 0; i < 1 + up('zap') * 2; i++) { const e = nearEnemy(x, z, 9, sk); if (!e) break; G.bolts.push({ x0: x, z0: z, x1: e.x, z1: e.z, t: .2 }); hurt(e, (6 + n) * (1 + up('spice') * .15), '#a8e8ff'); x = e.x; z = e.z; sk = e; } }
 }
 function fireShot(p, q) {
@@ -67,8 +72,8 @@ function bumpCombo() { G.combo++; G.comboT = 2.6; if (G.combo > G.stat.max) G.st
 
 /* ================= 적 ================= */
 function spawn(t, x, z, elite) {
-  const B = t.boss, d = B ? t : EN[t], ty = B ? t.t : t, m = enemy(ty), k = G.D.ehp * (1 + G.stage * .5 + G.loop * 1.3) * (G.pl.length > 1 ? 1.45 : 1);
-  const e = { t: ty, x, z, vx: 0, vz: 0, r: d.r * (elite ? 1.35 : 1), m, hp: 0, max: Math.round(B ? d.hp * G.D.ehp * (1 + G.loop * 1.2) * (G.pl.length > 1 ? 1.5 : 1) : d.hp * k * (elite ? 3 : 1)), boss: !!B, elite: !!elite, phase: 0, wait: 0, born: B ? 1.6 : .8, bornL: B ? 1.6 : .8, face: Math.PI / 2, sq: 0, flash: 0, pend: 0, slow: 0, inv: 0, orb: 0, seed: rnd(0, 9), n: d.n, pt: d.pt || 3000 };
+  const B = t.boss, d = B ? t : EN[t], ty = B ? t.t : t, m = enemy(ty), k = G.D.ehp * (G.st ? G.st.k : 1 + G.stage * .5 + G.loop * 1.3) * (G.pl.length > 1 ? 1.45 : 1);
+  const e = { t: ty, x, z, vx: 0, vz: 0, r: d.r * (elite ? 1.35 : 1), m, hp: 0, max: Math.round(B ? d.hp * G.D.ehp * (G.st ? G.st.bk : 1 + G.loop * 1.2) * (G.pl.length > 1 ? 1.5 : 1) : d.hp * k * (elite ? 3 : 1) * (ty === 'jar' && G.st ? 1 + G.st.c * .7 : 1)), boss: !!B, elite: !!elite, phase: 0, wait: 0, born: B ? 1.6 : .8, bornL: B ? 1.6 : .8, face: Math.PI / 2, sq: 0, flash: 0, pend: 0, slow: 0, inv: 0, orb: 0, seed: rnd(0, 9), n: d.n, pt: d.pt || 3000 };
   e.hp = e.max; m.root.visible = false; m.root.scale.setScalar((B ? 1.15 : 1) * (elite ? 1.4 : 1)); if (elite) m.mat.color.set(0xffd98a); W.scene.add(m.root);
   if (ty === 'bee') { e.wings = [enemy('wing'), enemy('wing')]; e.wings[1].root.scale.x = -1; e.wings.forEach(w => { w.root.position.set(0, 1.9, -.2); m.sq.add(w.root); }); }
   if (ty === 'imugi') { e.segs = []; e.hist = []; e.mode = 'swim'; e.sv = 1; e.pa = 0; for (let i = 0; i < 11; i++) { const s = enemy('seg'); s.root.visible = false; W.scene.add(s.root); e.segs.push({ m: s, x, z, r: .75 * (1 - i * .05) }); } }
@@ -77,7 +82,9 @@ function spawn(t, x, z, elite) {
 }
 function shoot(x, z, a, sp, o = {}) { if (G.bul.length > 640) return; sp *= G.D.spd * (1 + G.loop * .1); G.bul.push({ x, z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, p: !!o.p, r: o.r || .34, w: o.w || 0, ac: o.ac || 0, big: o.big || 0, life: o.life || 14, crow: o.crow, age: 0, suck: null }); }
 const warn = (x, z, r, t, f) => G.warns.push({ x, z, r, t, l: t, f }), line = (x, z, a, len, w, t) => G.warns.push({ x, z, a, len, w, t, l: t });
-const AI = makeAI({ G, shoot, near, warn, line, play: A.play, shake, spawn, burst, blast });
+// 등불을 지킬 때는 적이 등불도 노린다
+const aimAt = (x, z) => G.lamp && G.lamp.hp > 0 && Math.random() < .38 ? G.lamp : near(x, z);
+const AI = makeAI({ G, shoot, near: aimAt, warn, line, play: A.play, shake, spawn, burst, blast });
 
 function hurt(e, d, c = '#fff') { const p0 = G.pl[0];
   if (e.hp <= 0 || e.born > 0) return; if (e.inv > 0) d *= .15; d = Math.max(1, Math.round(d * rnd(.92, 1.08))); e.hp -= d; if (G.tut) e.hp = e.max; e.flash = 1; pop(e.x, e.boss ? 3.4 : 1.9, e.z, d, c, clamp(15 + d * .16, 16, 40), .65); A.play('hit');
@@ -113,12 +120,16 @@ function updUlt(dt) {
 }
 
 const TL = makeTools({ G, W, fx, S, ARENA, up, hurt, blast, coins, pop, shake, buzz, play: A.play, nearEnemy, burst, toast: s => toast(s), touch: () => document.body.classList.contains('touch'), seen: { get: () => store.get('tool', false), set: () => store.set('tool', true) } });
+const FU = makeFuse({ G, W, fx, S, up, hurt, blast, coins, shake, play: A.play, nearEnemy, buzz, pow, mini: () => { const m = dokkaebi(Math.random() * 2 | 0); m.root.visible = false; W.scene.add(m.root); return m; } });
+const HR = makeHero({ G, W, fx, S, up, hurt, blast, shake, play: A.play, nearEnemy, pow, buzz, pop, ARENA, toast: s => toast(s), item: (x, z) => dropCake(x, z), name: s => { $('skT').textContent = s; const n = $('skT'); n.className = ''; void n.offsetWidth; n.className = 'on'; } });
+const HZ = makeHaz({ G, W, fx, S, ARENA, up, hurt, hurtPlayer, blast, shake, play: A.play, pop, shoot, near, line, ember: e => ST.ember(e), lampOut: () => lose('lamp') });
 /* ================= 한 걸음 ================= */
 function step(dt) {
   G.t += dt; G.clock += dt; if (G.dk === 'kid' && G.clock % 10 < dt) for (const p of G.pl) heal(p, 1); if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
+  HR.step(dt); if (G.st && G.stop <= 0) HZ.step(dt);
   for (const p of G.pl) updPlayer(p, dt);
-  for (const e of [...G.en]) if (!e.gone) updEnemy(e, dt);
-  TL.step(dt); updBullets(dt); if (G.clr) { G.clr = 0; G.bul.length = 0; } updShots(dt); updMisc(dt); if (G.state === 'play') flow(dt);
+  if (G.stop <= 0) for (const e of [...G.en]) if (!e.gone) updEnemy(e, dt);
+  TL.step(dt); updBullets(dt); if (G.clr) { G.clr = 0; G.bul.length = 0; } updShots(dt); FU.step(dt); updMisc(dt); if (G.state === 'play') flow(dt);
 }
 function updPlayer(p, dt) {
   const I = p.I; p.inv -= dt; p.dCd -= dt; p.swing = Math.max(0, p.swing - dt * 4);
@@ -130,12 +141,12 @@ function updPlayer(p, dt) {
   if (I.eat && !p.lock && p.breath > .05) { if (!p.inh) { p.inh = true; p.inT = 0; A.play('inhale'); } p.inT += dt; p.breath -= dt / (1.35 * (1 + up('lung') * .35)); if (p.breath <= 0) { p.breath = 0; p.lock = true; spit(p); } }
   else { if (p.inh) spit(p); p.breath = Math.min(1, p.breath + dt / 1.05); }
   if (p.dT > 0 && up('wind')) p.wT = 2; else if (p.wT > 0) { p.wT -= dt; if (Math.random() < .5) fx.emit(p.x, .35, p.z, -p.vx * .2, .6, -p.vz * .2, .35, .45, .6, 1.1, 1.4, S.SOFT); }
-  const sp = 6.4 * (1 + up('boots') * .15 + up('wind') * .12 + (p.wT > 0 ? .15 + up('wind') * .1 : 0)) * (p.inh ? .62 : 1);
+  const sp = 6.4 * (1 + up('boots') * .15 + up('wind') * .12 + (p.wT > 0 ? .15 + up('wind') * .1 : 0)) * (p.inh ? .62 : 1) * (1 + tr('spd') * .04) * (p.mud ? .6 : 1) * (p.moto > 0 ? 1.8 : 1);
   if (p.dT > 0) { p.dT -= dt; p.vx = Math.cos(p.da) * 21; p.vz = Math.sin(p.da) * 21; fx.emit(p.x, .8, p.z, 0, 0, 0, .3, 1, p.i ? 1 : .2, .6, p.i ? .4 : 1, S.SOFT); if (up('trail')) G.fires.push({ x: p.x, z: p.z, t: 1.6, tick: 0 }); }
-  else { const k = Math.min(1, dt * 14); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k; }
+  else { const k = Math.min(1, dt * (G.ice ? 3 : 14)); p.vx += (ix * sp - p.vx) * k; p.vz += (iz * sp - p.vz) * k; }
   p.x += p.vx * dt; p.z += p.vz * dt; const q = hyp(p.x, p.z), R = ARENA - .5; if (q > R) { p.x *= R / q; p.z *= R / q; } if (G.tut) G.tut.move += hyp(p.vx, p.vz) * dt;
   const te = nearEnemy(p.x, p.z, 14), ta = l > .15 && !p.inh && p.swing <= 0 ? Math.atan2(iz, ix) : te ? Math.atan2(te.z - p.z, te.x - p.x) : p.face; let df = ((ta - p.face + Math.PI * 3) % TAU) - Math.PI; p.face += df * Math.min(1, dt * 13); p.spd = hyp(p.vx, p.vz);
-  p.sparkT -= dt; if (p.sparkT <= 0 && te && !p.inh) { p.sparkT = .55 * .84 ** up('spark'); const a = Math.atan2(te.z - p.z, te.x - p.x); G.shots.push({ x: p.x, z: p.z, y: 1, vx: Math.cos(a) * 16, vz: Math.sin(a) * 16, sp: 16, d: 4 + up('spark') * 2.5, e: te, t: 1.2, age: 0, r: .22 }); }
+  p.sparkT -= dt; if (p.sparkT <= 0 && te && !p.inh) { p.sparkT = .55 * .84 ** up('spark'); const a = Math.atan2(te.z - p.z, te.x - p.x); G.shots.push({ x: p.x, z: p.z, y: 1, vx: Math.cos(a) * 16, vz: Math.sin(a) * 16, sp: 16, d: (4 + up('spark') * 2.5) * pow(), e: te, t: 1.2, age: 0, r: .22 }); }
   if (up('pot') && !p.pot && (p.potT -= dt) <= 0) p.pot = true;
   for (let i = p.spitQ.length - 1; i >= 0; i--) if ((p.spitQ[i].dl -= dt) <= 0) fireShot(p, p.spitQ.splice(i, 1)[0]);
   const no = up('orbit'); for (let i = 0; i < no; i++) { const a = G.clock * 2.6 + i / no * TAU, x = p.x + Math.cos(a) * 2.3, z = p.z + Math.sin(a) * 2.3; W.add.add(x, .9, z, .55, .55, 0, S.FIRE, .3, 1, 1.4); if (Math.random() < .4) fx.emit(x, .9, z, 0, 1, 0, .35, .4, .2, .7, 1.2); for (const e of G.en) if (e.orb <= 0 && hyp(e.x - x, e.z - z) < e.r + .5) { e.orb = .35; hurt(e, 9 + no * 2, '#8fe8ff'); } }
@@ -162,15 +173,15 @@ function updBullets(dt) {
   const B = G.bul, R = range(), c = cap(), iron = up('iron') || G.dk === 'kid'; // 아이용은 보라 탄도 먹을 수 있다
   for (const p of G.pl) { p.res = 0; } for (const b of B) if (b.suck) b.suck.res += b.p ? 3 : b.pf ? 2 : 1;
   for (let i = B.length - 1; i >= 0; i--) {
-    const b = B[i]; b.age += dt;
+    const b = B[i], hold = G.stop > 0 && !b.suck; if (!hold) b.age += dt;
     if (b.suck) { const p = b.suck; if (p.down || !p.inh) b.suck = null; else { const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || .01, v = 13 + b.age; b.x += dx / d * Math.min(d, v * dt); b.z += dz / d * Math.min(d, v * dt); if (d > .9) { const w = 7.5 * Math.min(1, d / 2.4) * dt; b.x += -dz / d * w; b.z += dx / d * w; } b.s = clamp(d / 1.6, .35, 1); if (d < .75) { b.dead = true; eat(p, b, b.pf); } } }
     else {
-      if (b.w) { const s = Math.sin(b.w * dt), o = Math.cos(b.w * dt), x = b.vx; b.vx = x * o - b.vz * s; b.vz = x * s + b.vz * o; } if (b.ac) { b.vx *= 1 + b.ac * dt; b.vz *= 1 + b.ac * dt; }
-      b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; if (b.life <= 0) { b.dead = true; if (b.big) { for (let k = 0; k < b.big; k++) shoot(b.x, b.z, k / b.big * TAU, 4.3); burst(b.x, .8, b.z, 14, [.7, .9, 1.4]); A.play('boom'); } } if (b.x * b.x + b.z * b.z > 215) b.dead = true;
+      if (hold) ; else { if (b.w) { const s = Math.sin(b.w * dt), o = Math.cos(b.w * dt), x = b.vx; b.vx = x * o - b.vz * s; b.vz = x * s + b.vz * o; } if (b.ac) { b.vx *= 1 + b.ac * dt; b.vz *= 1 + b.ac * dt; }
+      b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; if (b.life <= 0) { b.dead = true; if (b.big) { for (let k = 0; k < b.big; k++) shoot(b.x, b.z, k / b.big * TAU, 4.3); burst(b.x, .8, b.z, 14, [.7, .9, 1.4]); A.play('boom'); } } if (b.x * b.x + b.z * b.z > 215) b.dead = true; }
       if (!b.dead) for (const p of G.pl) {
         if (p.down) continue; const d = hyp(p.x - b.x, p.z - b.z), can = !b.p || iron; if (p.big > 0 && d < 1.7) { b.dead = true; b.big = 0; G.score += 5; fx.emit(b.x, 1, b.z, 0, 2, 0, .25, .5, 1.4, 1, .4, S.STAR); break; }
         if (p.inh && can && d < R + b.r && p.belly + p.res < c) { b.suck = p; b.pf = !b.p && p.inT < .17 + up('keen') * .1 && d < 2.3 + up('keen') * .5; p.res += b.p ? 3 : b.pf ? 2 : 1; b.age = 0; break; }
-        if (d < b.r * .62 + .3) { if (p.dT > 0 && up('gulpdash') && can && p.belly < c) { b.dead = true; eat(p, b, false); break; } if (p.inv <= 0) { b.dead = true; hurtPlayer(p, b.x - b.vx, b.z - b.vz); if (G.tut) G.tut.hit = 1; break; } }
+        if (!hold && d < b.r * .62 + .3) { if (p.dT > 0 && up('gulpdash') && can && p.belly < c) { b.dead = true; eat(p, b, false); break; } if (p.inv <= 0) { b.dead = true; hurtPlayer(p, b.x - b.vx, b.z - b.vz); if (G.tut) G.tut.hit = 1; break; } }
       }
     }
     if (b.dead) { B[i] = B[B.length - 1]; B.pop(); }
@@ -190,7 +201,7 @@ function updShots(dt) {
   }
 }
 function updMisc(dt) {
-  for (let i = G.warns.length - 1; i >= 0; i--) { const w = G.warns[i]; w.t -= dt; if (w.t <= 0) { G.warns.splice(i, 1); if (w.f) { for (const p of G.pl) if (!p.down && hyp(p.x - w.x, p.z - w.z) < w.r) hurtPlayer(p, w.x, w.z); w.f(); } } }
+  if (G.stop <= 0) for (let i = G.warns.length - 1; i >= 0; i--) { const w = G.warns[i]; w.t -= dt; if (w.t <= 0) { G.warns.splice(i, 1); if (w.f) { for (const p of G.pl) if (!p.down && hyp(p.x - w.x, p.z - w.z) < w.r) hurtPlayer(p, w.x, w.z); w.f(); } } }
   for (let i = G.fires.length - 1; i >= 0; i--) { const f = G.fires[i]; f.t -= dt; f.tick -= dt; if (Math.random() < .35) fx.emit(f.x + rnd(-.3, .3), .2, f.z + rnd(-.3, .3), 0, 2, 0, .4, .55, 1.3, .45, .1); if (f.tick <= 0) { f.tick = .3; for (const e of G.en) if (hyp(e.x - f.x, e.z - f.z) < e.r + .7) hurt(e, 5 * up('trail'), '#ffb878'); } if (f.t <= 0) G.fires.splice(i, 1); }
   for (let i = G.late.length - 1; i >= 0; i--) if ((G.late[i].t -= dt) <= 0) G.late.splice(i, 1)[0].f(); if (G.cine && (G.cine.t -= dt) <= 0) G.cine = null;
   for (let i = G.bolts.length - 1; i >= 0; i--) if ((G.bolts[i].t -= dt) <= 0) G.bolts.splice(i, 1);
@@ -209,7 +220,7 @@ function buildWave() {
   const per = 3 + (s > 0) + (s > 2) + (G.pl.length > 1); for (let i = 0; i < L.length; i += per) q.push({ dl: i ? 9 : .5, L: L.slice(i, i + per).map(t => Array.isArray(t) ? t : [t]) });
 }
 function flow(dt) {
-  if (G.tut) return tutorial(dt);
+  if (G.tut) return tutorial(dt); if (G.st) return ST.flow(G.stop > 0 ? 0 : dt);
   if (G.queue.length) {
     const q = G.queue[0]; q.dl -= dt; if (q.dl <= 0 || (G.en.length <= 1 && q.dl > 1 && !G.en.some(e => e.elite))) {
       G.queue.shift(); for (const [t, el] of q.L) { if (t.boss || typeof t === 'object') { const e = spawn({ ...t, boss: true }, 0, -6); G.boss = e; G.cine = { t: 2, x: 0, z: -6, z0: .66 }; announce(t.n, SEASONS[G.stage].name + '의 우두머리'); A.setSong(G.stage, true); continue; } let x, z, k = 0; do { const a = rnd(0, 6.28), r = rnd(5, 11); x = Math.cos(a) * r; z = Math.sin(a) * r; } while (k++ < 20 && G.pl.some(p => hyp(p.x - x, p.z - z) < 5)); spawn(t, x, z, el); }
@@ -229,12 +240,19 @@ function nextWave() {
 function begin() { G.state = 'play'; buildWave(); save(); A.setSong(G.stage, false); if (G.wave === 0) announce(SEASONS[G.stage].name, SEASONS[G.stage].sub); else if (G.wave < 3) announce(['', '둘째', '셋째'][G.wave] + ' 물결', G.gift || (G.wave === 2 ? '금빛 우두머리 졸개가 섞여 있습니다' : '')); G.gift = ''; hud(true); }
 const place = () => { G.pl.forEach((p, i) => { p.x = G.pl.length > 1 ? (i ? 1.5 : -1.5) : 0; p.z = 3; p.vx = p.vz = 0; p.belly = 0; p.full = false; p.inv = 1.5; }); };
 function save() { store.set('save', { v: 1, dk: G.dk, duo: G.pl.length > 1, hero: G.pl[0].i, stage: G.stage, wave: G.wave, loop: G.loop, up: G.up, hp: G.pl.map(p => p.hp), score: G.score, ult: G.ult, rr: G.rr, stat: G.stat, clock: G.clock }); }
-function wipeAll() { TL.reset(); for (const e of [...G.en]) remove(e); for (const k of ['bul', 'shots', 'items', 'warns', 'fires', 'bolts', 'pops', 'queue', 'late']) G[k].length = 0; G.cine = null; ultA = null; club.visible = false; G.boss = null; G.slow = 1; G.slowT = 0; G.frz = 0; }
+function wipeAll() { TL.reset(); FU.reset(); HR.reset(); HZ.clear(); G.hits = 0; for (const e of [...G.en]) remove(e); for (const k of ['bul', 'shots', 'items', 'warns', 'fires', 'bolts', 'pops', 'queue', 'late']) G[k].length = 0; G.cine = null; ultA = null; club.visible = false; G.boss = null; G.slow = 1; G.slowT = 0; G.frz = 0; }
 function start(dk, duo, sv) {
   window.visit?.hit('시작');
-  wipeAll(); G.dk = dk; G.D = DIFF[dk]; G.up = sv?.up || {}; G.auU = 0; G.stage = sv?.stage || 0; G.wave = sv?.wave || 0; G.loop = sv?.loop || 0; G.score = sv?.score || 0; G.ult = sv?.ult ?? 3; G.rr = sv?.rr ?? 2; G.stat = sv?.stat || { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = sv?.clock || 0; G.combo = 0; G.tut = null;
+  wipeAll(); G.st = null; G.tr = null; G.dk = dk; G.D = DIFF[dk]; G.up = sv?.up || {}; G.auU = 0; G.stage = sv?.stage || 0; G.wave = sv?.wave || 0; G.loop = sv?.loop || 0; G.score = sv?.score || 0; G.ult = sv?.ult ?? 3; G.rr = sv?.rr ?? 2; G.stat = sv?.stat || { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = sv?.clock || 0; G.combo = 0; G.tut = null;
   G.pl = Array.from({ length: duo ? 2 : 1 }, (_, i) => newPlayer(i, duo ? 2 : 1, duo ? i : sv?.hero ?? hero)); if (sv?.hp) G.pl.forEach((p, i) => p.hp = Math.max(2, sv.hp[i] || 2)); models.forEach(m => m.root.visible = G.pl.some(p => p.m === m)); touchUI();
   wipe(() => { show(null); W.season(G.stage); place(); document.body.classList.add('playing'); if (!sv && !store.get('seen', false)) startTut(); else begin(); });
+}
+
+// 이야기 모드의 한 판
+function enter(st, T) {
+  window.visit?.hit('시작'); wipeAll(); G.st = st; G.tr = T.tr; G.up = T.up; G.dk = dk; G.D = DIFF[dk]; G.auU = 0; G.stage = st.c; G.wave = 0; G.loop = 0; G.score = 0; G.ult = 2 + up('gold'); G.rr = 1 + tr('rr'); G.stat = { eat: 0, perfect: 0, kill: 0, max: 0 }; G.clock = 0; G.combo = 0; G.tut = null;
+  G.pl = Array.from({ length: duo ? 2 : 1 }, (_, i) => newPlayer(i, duo ? 2 : 1, i ? (T.hero === 1 ? 0 : 1) : T.hero)); models.forEach(m => m.root.visible = G.pl.some(p => p.m === m)); touchUI();
+  wipe(() => { show(null); W.season(G.stage); place(); document.body.classList.add('playing'); if (!store.get('seen', false)) startTut(); else ST.begin(); hud(true); });
 }
 
 /* ================= 연습 ================= */
@@ -249,39 +267,49 @@ function tutorial() {
   const t = G.tut, next = () => { t.s++; A.play('card'); tip(); };
   if (t.s === 0 && t.move > 5) { spawn('lantern', 0, -4); t.t = 1; next(); } else if (t.s === 1 && t.eat >= 3) { t.shot = 0; next(); } else if (t.s === 2 && t.shot >= 3) { for (const e of [...G.en]) { burst(e.x, 1, e.z, 20, HOT); remove(e); } G.bul.length = 0; spawn('toad', 0, -5); t.dash = 0; t.t = 1.2; next(); } else if (t.s === 3 && t.dash >= 2) endTut();
 }
-function endTut() { store.set('seen', true); wipeAll(); G.tut = null; $('tip').hidden = true; $('skip').hidden = true; G.pl.forEach(p => { p.hp = maxHp(); p.belly = 0; }); begin(); }
+function endTut() { store.set('seen', true); wipeAll(); G.tut = null; $('tip').hidden = true; $('skip').hidden = true; G.pl.forEach(p => { p.hp = maxHp(); p.belly = 0; }); G.st ? ST.begin() : begin(); }
 
 /* ================= 화면 UI ================= */
-const PAN = ['title', 'cards', 'pause', 'over', 'help', 'opts'];
+const PAN = ['title', 'cards', 'pause', 'over', 'help', 'opts', 'map', 'msheet', 'scene', 'talk', 'clear'];
 function show(id) { if (id) { clearTimeout(anT); $('ann').className = ''; } PAN.forEach(k => $(k).hidden = k !== id); const f = id && $(id).querySelector('.go'); f?.focus({ preventScroll: true }); }
 function wipe(f) { G.state = 'wipe'; const w = $('wipe'); w.className = 'in'; setTimeout(() => { f(); w.className = 'out'; }, G.fast ? 0 : 480); }
 let toT; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(toT); toT = setTimeout(() => $('toast').className = '', 1900); }
 let anT; function announce(a, b) { $('anA').textContent = a; $('anB').textContent = b || ''; const n = $('ann'); n.className = ''; void n.offsetWidth; n.className = 'on'; clearTimeout(anT); anT = setTimeout(() => n.className = '', 2300); }
 let offer = [];
-function roll(boss) { const L = UP.filter(u => up(u.id) < u.max), out = []; while (out.length < 3 && L.length) { const w = L.map(u => (boss ? [2, 5, 6][u.r] : [6, 3.2, .7][u.r]) * (u.id === 'boots' || u.id === 'wind' ? 1.8 : 1)), t = w.reduce((a, b) => a + b); let r = Math.random() * t, i = 0; while ((r -= w[i]) > 0) i++; out.push(L.splice(i, 1)[0]); } return out; }
-function openCards(boss) { G.state = 'cards'; G.cb = boss; offer = roll(boss); if (!offer.length) return nextWave(); A.play('card'); drawCards(); show('cards'); }
+const after = () => G.st ? ST.picked() : nextWave(), fused = u => !u.mix || u.mix.every(m => up(m));
+function roll(boss) {
+  const L = UP.filter(u => up(u.id) < u.max && !u.mix), F = UP.filter(u => u.mix && up(u.id) < 1 && fused(u)), out = F.length ? [F[Math.random() * F.length | 0]] : [], k = 1 + tr('luck') * .25, need = new Set(UP.filter(u => u.mix && !up(u.id) && u.mix.some(m => up(m))).flatMap(u => u.mix));
+  while (out.length < 3 && L.length) { const w = L.map(u => (boss ? [2, 5, 6][u.r] : [6, 3.2, .7][u.r]) * (u.r ? k : 1) * (u.id === 'boots' || u.id === 'wind' ? 1.8 : 1) * (need.has(u.id) && !up(u.id) ? 1.6 : 1)), t = w.reduce((a, b) => a + b); let r = Math.random() * t, i = 0; while ((r -= w[i]) > 0) i++; out.push(L.splice(i, 1)[0]); } return G.st && G.dk === 'kid' ? out.slice(0, 1) : out;
+}
+function openCards(boss) { G.state = 'cards'; G.cb = boss; offer = roll(boss); if (!offer.length) return after(); A.play(offer[0].r === 3 ? 'fuse' : 'card'); drawCards(); show('cards'); }
+const mixHint = u => { if (u.mix) return `<em class="mx ok">${u.mix.map(m => UP.find(q => q.id === m).n).join(' + ')}</em>`; if (up(u.id)) return ''; const f = UP.find(q => q.mix?.includes(u.id) && !up(q.id)); if (!f) return ''; const o = f.mix.find(m => m !== u.id); return `<em class="mx${up(o) ? ' ok' : ''}">${up(o) ? `고르면 합체! ${f.n}` : `+ ${UP.find(q => q.id === o).n} = ${f.n}`}</em>`; };
 function drawCards() {
-  $('list').innerHTML = offer.map((u, i) => `<button class="card r${u.r}" data-i="${i}" style="--i:${i}"><span class="rar">${RN[u.r]}</span><b class="seal">${u.c}</b><strong>${u.n}</strong><span class="ds">${u.d}</span><span class="lv">${Array.from({ length: u.max }, (_, k) => `<i class="${k < up(u.id) ? 'on' : k === up(u.id) ? 'nx' : ''}"></i>`).join('')}</span></button>`).join('');
-  $('rr').textContent = `다시 뽑기 (${G.rr}번 남음)`; $('rr').disabled = G.rr < 1; $('ctitle').textContent = G.cb ? '우두머리의 부적' : '부적을 고르세요';
+  $('list').className = 'k' + offer.length; $('list').innerHTML = offer.map((u, i) => `<button class="card r${u.r}" data-i="${i}" style="--i:${i}"><span class="rar">${RN[u.r]}</span><b class="seal">${u.c}</b><strong>${u.n}</strong><span class="ds">${u.d}</span>${mixHint(u)}<span class="lv">${Array.from({ length: u.max }, (_, k) => `<i class="${k < up(u.id) ? 'on' : k === up(u.id) ? 'nx' : ''}"></i>`).join('')}</span></button>`).join('');
+  $('rr').textContent = `다시 뽑기 (${G.rr}번 남음)`; $('rr').disabled = G.rr < 1; $('rr').hidden = offer.length < 2; $('ctitle').textContent = offer[0]?.r === 3 ? '합체 부적이 나타났다!' : G.cb ? '우두머리의 부적' : offer.length < 2 ? '부적을 얻었어요!' : '부적을 고르세요';
 }
 function grant(u) { G.up[u.id] = up(u.id) + 1; if (u.id === 'heart') G.pl.forEach(p => p.hp = Math.min(maxHp(), p.hp + 2)); if (u.id === 'gold') G.ult++; if (u.id === 'pot') G.pl.forEach(p => p.pot = true); }
-function pick(i) { const u = offer[i]; if (!u || G.state !== 'cards') return; grant(u); A.play('perfect'); show(null); nextWave(); for (const p of G.pl) { const c = [[.45, 1.4, .5], [.35, .8, 1.6], GOLD][u.r]; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; fx.emit(p.x + Math.cos(a) * .9, .2 + i * .05, p.z + Math.sin(a) * .9, -Math.sin(a) * 3, rnd(2, 5), Math.cos(a) * 3, .8, .32, ...c, S.STAR, 0, 1); } fx.emit(p.x, 4, p.z, 0, 0, 0, .7, 1.1, ...c, S.PILLAR); W.flash(p.x, p.z, c, 45); } }
+const cardFx = u => { for (const p of G.pl) { const c = [[.45, 1.4, .5], [.35, .8, 1.6], GOLD, [1.6, .5, 1.3]][u.r], n = u.r === 3 ? 44 : 16; for (let i = 0; i < n; i++) { const a = i / 16 * TAU; fx.emit(p.x + Math.cos(a) * .9, .2 + i * .05, p.z + Math.sin(a) * .9, -Math.sin(a) * 3, rnd(2, 5), Math.cos(a) * 3, .8, .32, ...c, S.STAR, 0, 1); } fx.emit(p.x, 4, p.z, 0, 0, 0, .7, 1.1, ...c, S.PILLAR); W.flash(p.x, p.z, c, 45); if (u.r > 1) { W.shock(p.x, p.z, 1.5); fx.sparks(p.x, 1, p.z, 50, 17, c, .42); } } };
+function pick(i) {
+  const u = offer[i]; if (!u || G.state !== 'cards') return; grant(u); A.play(u.r === 3 ? 'fuse' : 'perfect'); const end = () => { $('fuse').className = ''; show(null); cardFx(u); after(); }; if (G.fast) return end(); G.state = 'picked';
+  if (u.mix) { const [a, b] = u.mix.map(m => UP.find(q => q.id === m)); $('fuse').innerHTML = `<div class="ray"></div><b class="a">${a.c}</b><b class="b">${b.c}</b><b class="z">${u.c}</b><strong>합체! ${u.n}</strong><span>${u.d}</span>`; show(null); $('fuse').className = 'on'; buzz([40, 60, 160]); setTimeout(end, 2700); }
+  else { const C = $('list').children; [...C].forEach((c, k) => c.classList.add(k === i ? 'sel' : 'bye')); buzz(30); setTimeout(end, 620); }
+}
 function result(won) {
   const b = store.get('best', {}), k = G.dk + (G.pl.length > 1 ? '2' : ''), nw = G.score > (b[k] || 0); if (nw) { b[k] = G.score; store.set('best', b); } const m = Math.floor(G.clock / 60), s = String(Math.floor(G.clock % 60)).padStart(2, '0');
   $('oT').textContent = won ? '사계절의 밤을 지켰다!' : '배탈이 났다…'; $('oS').textContent = won ? '도깨비 마을에 다시 등불이 켜졌습니다' : `${SEASONS[G.stage].name} ${G.wave === 3 ? '우두머리' : G.wave + 1 + '번째 물결'}에서 쓰러졌습니다`; $('oP').textContent = G.score.toLocaleString(); $('oN').hidden = !nw;
   $('oL').innerHTML = [['삼킨 탄', G.stat.eat], ['완벽하게 삼키기', G.stat.perfect], ['물리친 적', G.stat.kill], ['최대 연속', G.stat.max], ['걸린 시간', `${m}:${s}`]].map(([a, b]) => `<li><span>${a}</span><b>${typeof b === 'number' ? b.toLocaleString() : b}</b></li>`).join(''); $('again').textContent = won ? '무한의 밤으로 계속' : '이 물결부터 다시 (점수 절반)'; $('again').dataset.w = won ? 1 : ''; window.visit?.ask(); window.rank?.over({ g: 'kkulkkeok', b: k, bn: DIFF[G.dk].n + (G.pl.length > 1 ? ' 둘이서' : ''), s: G.score, t: Math.round(G.clock), at: $('oL') }); show('over'); document.body.classList.remove('playing');
 }
-function lose() { G.state = 'over'; G.slow = .3; G.slowT = 1; A.play('lose'); setTimeout(() => { if (G.state === 'over') result(false); }, G.fast ? 0 : 1100); }
+function lose(why) { if (G.st?.done || G.state !== 'play') return; G.state = 'over'; G.slow = .3; G.slowT = 1; A.play('lose'); setTimeout(() => { if (G.state === 'over') G.st ? ST.fail(why) : result(false); }, G.fast ? 0 : 1100); }
 function win() { window.visit?.hit('끝까지깸'); G.state = 'over'; A.play('win'); store.set('won', true); store.set('save', null); setTimeout(() => result(true), G.fast ? 0 : 700); }
 function again() { if ($('again').dataset.w) { G.loop++; G.stage = -1; G.wave = 3; document.body.classList.add('playing'); show(null); nextWave(); } else { const s = store.get('save'); if (s) start(s.dk, s.duo, { ...s, score: s.score >> 1, ult: Math.max(1, s.ult), hp: s.hp.map(h => Math.max(h, 3)) }); else title(); } }
-function title() { wipe(() => { wipeAll(); G.state = 'title'; G.pl = []; G.tut = null; W.season(0); document.body.classList.remove('playing'); $('tip').hidden = $('skip').hidden = true; models[0].root.visible = true; models[1].root.visible = true; A.setSong(0, false); menu(); show('title'); }); }
+function title() { wipe(() => { wipeAll(); G.st = null; G.tr = null; G.state = 'title'; models.forEach(m => m.root.visible = false); G.pl = []; G.tut = null; W.season(0); document.body.classList.remove('playing'); $('tip').hidden = $('skip').hidden = true; models[0].root.visible = true; models[1].root.visible = true; A.setSong(0, false); menu(); show('title'); }); }
 let dk = store.get('dk', 'normal'), duo = false;
 function menu() {
-  $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === dk}">${d.n}</button>`).join(''); $('hero').hidden = duo; $('hand').hidden = duo; for (const b of $('hand').children) b.setAttribute('aria-pressed', (dk === 'kid' ? 1 : hand) === +b.dataset.o); $('hero').innerHTML = NAME.map((n, i) => `<button data-h="${i}" aria-pressed="${i === hero}">${n}깨비</button>`).join(''); $('p1').setAttribute('aria-pressed', !duo); $('p2').setAttribute('aria-pressed', duo); const b = store.get('best', {})[dk + (duo ? '2' : '')]; $('best').textContent = b ? `최고 점수 ${b.toLocaleString()}` : { kid: '6살도 할 수 있어요. 탄이 아주 느리고, 쓰러지지 않아요', easy: '체력 8칸, 탄이 느립니다. 처음이거나 아이와 할 때 좋아요', normal: '체력 5칸, 기본 난이도', hot: '체력 4칸, 탄이 빠르고 적이 단단합니다' }[dk]; $('keys2').hidden = !duo; const s = store.get('save'); $('cont').hidden = !s; if (s) $('cont').textContent = `이어하기 (${SEASONS[s.stage].name} ${s.wave === 3 ? '우두머리' : s.wave + 1 + '번째 물결'}${s.duo ? ', 2인' : ''})`;
+  $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === dk}">${d.n}</button>`).join(''); $('hero').hidden = duo; $('hand').hidden = duo; for (const b of $('hand').children) b.setAttribute('aria-pressed', (dk === 'kid' ? 1 : hand) === +b.dataset.o); $('hero').innerHTML = NAME.slice(0, 2).map((n, i) => `<button data-h="${i}" aria-pressed="${i === hero}">${n}깨비</button>`).join(''); $('p1').setAttribute('aria-pressed', !duo); $('p2').setAttribute('aria-pressed', duo); const b = store.get('best', {})[dk + (duo ? '2' : '')]; $('best').textContent = b ? `최고 점수 ${b.toLocaleString()}` : { kid: '6살도 할 수 있어요. 탄이 아주 느리고, 쓰러지지 않아요', easy: '체력 8칸, 탄이 느립니다. 처음이거나 아이와 할 때 좋아요', normal: '체력 5칸, 기본 난이도', hot: '체력 4칸, 탄이 빠르고 적이 단단합니다' }[dk]; $('keys2').hidden = !duo; const s = store.get('save'); $('cont').hidden = !s; if (s) $('cont').textContent = `이어하기 (${SEASONS[s.stage].name} ${s.wave === 3 ? '우두머리' : s.wave + 1 + '번째 물결'}${s.duo ? ', 2인' : ''})`;
 }
 const H = {}; const set = (id, v) => { if (H[id] !== v) { H[id] = v; $(id).innerHTML = v; } };
 function hud() {
-  const M = maxHp(); set('hp1', hearts(G.pl[0], M)); set('hp2', G.pl[1] ? hearts(G.pl[1], M) : ''); set('score', G.score.toLocaleString()); set('ults', Array.from({ length: Math.max(3, G.ult) }, (_, i) => `<i class="${i < G.ult ? 'on' : ''}"></i>`).join('')); set('where', G.tut ? '연습' : (G.loop ? `무한 ${G.loop} · ` : '') + SEASONS[G.stage].name + ' ' + [0, 1, 2].map(i => `<i class="${i < G.wave ? 'dn' : i === G.wave ? 'on' : ''}"></i>`).join('') + `<i class="b ${G.wave === 3 ? 'on' : ''}"></i>`);
+  const M = maxHp(); set('hp1', hearts(G.pl[0], M)); set('hp2', G.pl[1] ? hearts(G.pl[1], M) : ''); set('score', G.score.toLocaleString()); set('ults', Array.from({ length: Math.max(3, G.ult) }, (_, i) => `<i class="${i < G.ult ? 'on' : ''}"></i>`).join('')); { const g = G.st && !G.tut ? ST.goal() : ''; $('goal').hidden = !g; if (g) { set('gT', g[0]); $('gB').style.transform = `scaleX(${clamp(g[1], 0, 1)})`; } $('sk').hidden = !G.st; if (G.st) { set('skN', G.pl.map(p => { const h = HEROES[p.i], q = Math.round((p.sk || 0) * 20) / 20; return `<b class="${q >= 1 ? 'on' : ''}"><u style="transform:scaleX(${q})"></u><span>${h.a}</span></b>`; }).join('')); } } set('where', G.tut ? '연습' : G.st ? ST.where() : (G.loop ? `무한 ${G.loop} · ` : '') + SEASONS[G.stage].name + ' ' + [0, 1, 2].map(i => `<i class="${i < G.wave ? 'dn' : i === G.wave ? 'on' : ''}"></i>`).join('') + `<i class="b ${G.wave === 3 ? 'on' : ''}"></i>`);
   { const q = G.pl.filter(p => p.tool); set('toolH', q.map(p => `<b>${p.i && G.pl.length > 1 ? 'M' : 'F'}</b> ${TN[p.tool.k][0]} 던지기 <small>${TN[p.tool.k][1]}</small>`).join('<br>')); $('tT').hidden = !G.pl[0]?.tool; if (G.pl[0]?.tool) set('tTn', TN[G.pl[0].tool.k][0]); } set('combo', G.combo >= 10 ? `<b>${G.combo}</b> 연속` : ''); set('ultN', String(G.ult)); const b = G.boss && !G.boss.gone ? G.boss : null; $('boss').hidden = !b; if (b) { set('bN', b.n); $('bB').style.transform = `scaleX(${Math.max(0, b.hp / b.max)})`; }
 }
 const hearts = (p, M) => p ? Array.from({ length: M }, (_, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('') : '';
@@ -320,16 +348,18 @@ function input() {
   if (d2) { const b = G.pl[1].I; b.x = k('ArrowRight') - k('ArrowLeft'); b.z = k('ArrowDown') - k('ArrowUp'); b.eat = !!(key.Period || key.Numpad1 || key.Enter || key.NumpadEnter); }
   let gp = []; try { gp = [...navigator.getGamepads()].filter(Boolean); } catch { } gp.slice(0, 2).forEach((g, i) => { const q = d2 ? G.pl[i ? 0 : 1] : i ? null : G.pl[0]; if (!q) return; const I = q.I, o = pad[i], B = n => !!g.buttons[n]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0; if (hyp(x, y) > .22) { I.x = x; I.z = y; } if (B(0) || B(7)) I.eat = true; if ((B(1) || B(5)) && !o.d) I.dash = true; if (B(3) && !o.u) I.ult = true; if (B(2) && !o.x) I.thr = true; o.x = B(2); o.d = B(1) || B(5); o.u = B(3); });
 }
-function pause() { G.state = 'pause'; show('pause'); } function resume() { G.state = 'play'; show(null); }
+function pause() { G.state = 'pause'; $('quit').textContent = G.st ? '지도로' : '처음 화면으로'; show('pause'); } function resume() { G.state = 'play'; show(null); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; A.start(); A.play('ui'); const id = b.id;
   if (b.dataset.d) { dk = b.dataset.d; store.set('dk', dk); menu(); } else if (b.dataset.o) { hand = +b.dataset.o; store.set('hand', hand); menu(); } else if (b.dataset.h) { hero = +b.dataset.h; store.set('hero', hero); menu(); } else if (b.dataset.i) pick(+b.dataset.i);
   else if (id === 'p1' || id === 'p2') { duo = id === 'p2'; menu(); } else if (id === 'go') start(dk, duo); else if (id === 'cont') { const s = store.get('save'); if (s) start(s.dk, s.duo, s); }
-  else if (id === 'rr' && G.rr > 0) { G.rr--; offer = roll(G.cb); drawCards(); } else if (id === 'pz') { if (G.state === 'play') pause(); } else if (id === 'res') resume(); else if (id === 'quit' || id === 'home') title(); else if (id === 'again') again(); else if (id === 'skip') endTut();
+  else if (id === 'rr' && G.rr > 0) { G.rr--; offer = roll(G.cb); drawCards(); } else if (id === 'pz') { if (G.state === 'play') pause(); } else if (id === 'res') resume(); else if (id === 'quit' && G.st) wipe(() => { wipeAll(); ST.openMap(G.st.c, G.st.s); }); else if (id === 'tale') ST.start(); else if (id === 'quit' || id === 'home') title(); else if (id === 'again') again(); else if (id === 'skip') endTut();
   else if (id === 'fsB') { const d = document; try { (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen({ navigationUI: 'hide' }))?.catch?.(() => { }); } catch { } } else if (id === 'hBtn') show('help'); else if (id === 'oBtn' || id === 'oBtn2') { H.back = G.state === 'pause' ? 'pause' : 'title'; show('opts'); } else if (b.classList.contains('bk')) show(id === 'oBk' ? H.back : 'title'); else if (id === 'retut') { store.set('seen', false); b.textContent = '다음 시작 때 연습이 나옵니다'; }
 });
 for (const [id, k] of [['vm', 'm'], ['vs', 's']]) { $(id).value = opt[k] * 100; $(id).addEventListener('input', e => { opt[k] = e.target.value / 100; A.volume(opt.m, opt.s); store.set('opt', opt); }); }
 $('shk').checked = opt.shake; $('shk').addEventListener('change', e => { opt.shake = W.shakeOn = e.target.checked; store.set('opt', opt); }); $('ql').value = opt.q; $('ql').addEventListener('change', e => { opt.q = e.target.value; store.set('opt', opt); W.setQuality(opt.q === 'auto' ? autoLv() : LV[opt.q]); perf.n = perf.s = 0; perf.skip = 12; }); A.volume(opt.m, opt.s); W.shakeOn = opt.shake; const LV = { 0: 0, 1: 2, 2: 4 }, autoLv = () => W.soft ? 4 : Math.max(touch() ? 2 : 1, store.get('lv', 1) - 1); W.setQuality(opt.q === 'auto' ? autoLv() : LV[opt.q]); $('fps').hidden = !opt.fps; $('fpsC').checked = !!opt.fps; $('fpsC').addEventListener('change', e => { opt.fps = e.target.checked; $('fps').hidden = !opt.fps; store.set('opt', opt); }); $('soft').hidden = !W.soft;
+
+const ST = makeStory({ G, W, $, store, fx, S, play: A.play, song: A.setSong, show, wipe, announce, toast, spawn, remove, blast, shake, near, clearBullets, openCards, enter, title, lose, hazard: HZ, up, buzz, pop, hud: () => hud(true) });
 
 /* ================= 그리기 ================= */
 const D = W.decal, B = W.bul, N = W.add;
@@ -349,13 +379,13 @@ function animE(e, dt, t) {
   D.add(e.x, .04, e.z, e.r * 1.6, e.r * 1.6, 0, S.SOFT, 0, 0, 0, .55); if (e.elite) D.add(e.x, .06, e.z, e.r * 1.7, e.r * 1.7, t, S.RING, 1.2, .8, .2, .7);
 }
 function drawWorld(dt, t) {
-  TL.draw(dt, t);
+  TL.draw(dt, t); if (G.st) HZ.draw(dt, t); FU.draw(dt, t);
   for (const p of G.pl) {
     animP(p, p.m, dt, t); D.add(p.x, .04, p.z, 1, 1, 0, S.SOFT, 0, 0, 0, .55); if (p.down) { D.add(p.x, .08, p.z, 1.9, 1.9, 0, S.ARC, .3, 1.2, .6, 1, p.rev); continue; }
     const c = p.i ? [1, .5, .4] : [.25, .95, 1.05], f = p.belly / cap(), R = range(); if (p.inh) { D.add(p.x, .075, p.z, R, R, 0, S.VORTEX, ...c, .8 * p.open); D.add(p.x, .08, p.z, R, R, 0, S.DASHRING, ...c, .95); N.add(p.x + Math.cos(p.face) * .45, 1.15, p.z + Math.sin(p.face) * .45, .9, .9, 0, S.VORTEX, ...c, .7 * p.open); for (let k = 0; k < 3; k++) { const a = rnd(0, 6.28), q = R * rnd(.7, 1); fx.emit(p.x + Math.cos(a) * q, rnd(.3, 1.5), p.z + Math.sin(a) * q, -Math.cos(a) * q * 3.2, .3, -Math.sin(a) * q * 3.2 , .28, k ? .3 : .26, ...c, k ? S.SPARK : S.SOFT); } }
     D.add(p.x, .09, p.z, 1.02, 1.02, 0, S.ARC, f >= 1 ? 1.6 : 1.3, f >= 1 ? 1 : .55, .15, 1, f); if (p.breath < .99) D.add(p.x, .09, p.z, 1.26, 1.26, 0, S.ARC, p.lock ? 1 : .3, p.lock ? .3 : 1, .8, .85, p.breath); if (p.pot) D.add(p.x, .1, p.z, 1.45, 1.45, t, S.RING, .3, 1.1, .85, .7); if (p.full) { N.add(p.x, .9, p.z, 1.7, 1.7, 0, S.FLAME, 1.2, .45, .08, .4); if (Math.random() < .5) fx.emit(p.x + rnd(-.6, .6), rnd(.4, 1.8), p.z + rnd(-.3, .3), 0, 3, 0, .45, .4, 1.4, .6, .15); }
   }
-  for (const e of G.en) animE(e, dt, t);
+  HR.draw(dt, t); for (const e of G.en) animE(e, G.stop > 0 ? 0 : dt, G.stop > 0 ? G.stopT ||= t : (G.stopT = 0, t));
   for (const w of G.warns) { const f = 1 - w.t / w.l; if (w.f) D.add(w.x, .07, w.z, w.r, w.r, 0, S.WARN, 1.3, .3, .25, .95, f); else D.add(w.x + Math.cos(w.a) * w.len / 2, .07, w.z + Math.sin(w.a) * w.len / 2, w.len / 2, w.w / 2, w.a, S.LINE, 1.3, .3, .25, .9, f); }
   for (const b of G.bul) { const q = Math.min(1, b.age * 7 + (b.suck ? 1 : .3)) * (b.s ?? 1), r = b.r * 1.75 * q; D.add(b.x, .05, b.z, b.r * 1.1, b.r * 1.1, 0, S.SOFT, 0, 0, 0, .6); if (!b.suck && W.q < 4) { const l = hyp(b.vx, b.vz) || 1, ux = b.vx / l, uz = b.vz / l; N.add(b.x - ux * b.r * 1.5, .82, b.z - uz * b.r * 1.5, b.r * 2.4, b.r * .8, Math.atan2(-uz * .8, ux), S.SPARK, ...(b.big ? [.4, .8, 1.3] : b.p ? [.75, .15, .95] : [1, .42, .08]), .5 * q); } if (b.big) B.add(b.x, 1, b.z, r, r, t * 4, S.ORB, .55, .85, 1.3); else B.add(b.x, .85, b.z, r, r, 0, b.p ? S.POISON : S.ORB, ...(b.p ? PSN : EAT)); }
   for (const s of G.shots) if (s.ic) { const k = { toast: S.TOAST, corn: S.CORN, dust: S.SMOKE }[s.ic]; B.add(s.x, s.y + Math.abs(Math.sin(s.age * 12)) * .3, s.z, .46, .46, s.age * 9, k, ...(s.ic === 'dust' ? [.8, .55, 1.1] : [1, 1, 1])); } else { const r = s.mega ? 2 : s.main ? s.sub ? .5 : .85 : .42; { const l = Math.atan2(-s.vz * .8, s.vx); N.add(s.x - s.vx * .035 * (s.mega ? 2 : 1), s.y, s.z - s.vz * .035 * (s.mega ? 2 : 1), r * (s.main ? 1.7 : 2.4), r * .55, l, S.SPARK, s.tw ? .6 : s.main ? 1.4 : .5, s.main ? .5 : .9, s.tw ? 1.5 : s.main ? .1 : 1.3, .8); } N.add(s.x, s.y, s.z, r * (s.main ? 1.15 : 1), r * (s.main ? 1.15 : 1), 0, s.main ? S.FLAME : S.FIRE, s.tw ? .6 : s.main ? 1.5 : .5, s.main ? .55 : .9, s.tw ? 1.5 : s.main ? .12 : 1.3); }
@@ -388,14 +418,14 @@ function frame(now) {
   if (opt.q === 'auto' && (G.state === 'play' || G.state === 'title') && a > 1 / 50) { const n = Math.min(a > 1 / 27 ? 4 : 3, W.q + (a > 1 / 30 ? 2 : 1)); if (n > W.q) { W.setQuality(n); store.set('lv', n); perf.skip = 12; } }
 }
 // 적·보스는 시작 전에, 다음 계절은 처음 화면에서 쉬는 틈에 미리 만든다
-W.warm([...toolKeys.map(tool), ...Object.keys(EN), 'bee', 'wing', 'imugi', 'seg', 'scare', 'frost', 'fist'].map(t => t.isObject3D ? t : enemy(t).root).concat(club));
-const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1200 }) : f => setTimeout(f, 200); (function next(i) { if (i < 4) idle(() => { if (G.state === 'title' || G.state === 'cards' || G.state === 'pause') { W.prepare(i); perf.skip = 12; perf.n = perf.s = 0; setTimeout(next, 250, i + 1); } else setTimeout(next, 500, i); }); })(1);
+W.warm([...toolKeys.map(tool), ...Object.keys(EN), 'bee', 'wing', 'imugi', 'seg', 'scare', 'frost', 'fist', 'moon', 'jar', 'sock', 'moto'].map(t => t.isObject3D ? t : enemy(t).root).concat(club));
+const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1200 }) : f => setTimeout(f, 200); (function next(i) { if (i < 5) idle(() => { if (G.state === 'title' || ['cards', 'pause', 'map', 'clear', 'talk'].includes(G.state)) { W.prepare(i); perf.skip = 12; perf.n = perf.s = 0; setTimeout(next, 250, i + 1); } else setTimeout(next, 500, i); }); })(1);
 function sim(dt) { input(); updUlt(dt); if (G.slowT > 0) { G.slowT -= dt; if (G.slowT <= 0) G.slow = 1; } if (G.frz > 0) { G.frz -= dt; return 0; } const s = dt * G.slow, n = Math.ceil(s / .034); for (let i = 0; i < n; i++) step(s / n); return s; }
 function tickFrame(dt) {
-  vt += dt; const run = G.state === 'play' || G.state === 'over', sd = run ? sim(dt) : 0;
+  if (G.state === 'map' || G.state === 'scene') return; vt += dt; const run = G.state === 'play' || G.state === 'over', sd = run ? sim(dt) : 0;
   if (G.state === 'title') drawTitle(dt, vt); else { titleMob.forEach(m => m.root.visible = false); const L = alive(), n = L.length || 1, fxx = L.reduce((a, p) => a + p.x, 0) / n, fz = L.reduce((a, p) => a + p.z, 0) / n, k = Math.min(1, dt * 5); cam.x += (fxx * .55 - cam.x) * k; cam.z += (fz * .5 - cam.z) * k; const as = W.w / W.h, d = clamp(1.3 / as, 1, 1.72) * (G.pl.length > 1 ? 1.12 : 1) * (G.boss ? 1.05 : 1); const cz = G.cine; if (cz) { const q = Math.min(1, dt * 4); cam.x += (cz.x * .8 - cam.x) * q; cam.z += (cz.z * .75 - cam.z) * q; } const d1 = cz ? d * cz.z0 : d; cam.d = (cam.d || d1) + (d1 - (cam.d || d1)) * Math.min(1, dt * (cz ? 4 : 2.4)); W.pos.set(cam.x, 16.5 * cam.d, cam.z + 12.6 * cam.d); W.look.set(cam.x, 0, cam.z - .6); drawWorld(run ? Math.max(sd, dt * .15) : 0, vt); hud(); }
   W.render(G.state === 'pause' ? 0 : dt * (G.slow < 1 ? .5 : 1)); drawText(dt);
 }
 if (window.rank) { window.rank.setup({ g: 'kkulkkeok', tabs: Object.entries(DIFF).map(([k, d]) => [k, d.n]), old: b => store.get('best', {})[b] || 0 }); $('rkB').hidden = false; $('rkB').onclick = () => window.rank.open({ b: dk + (duo ? '2' : '') }); }
-$('fsB').hidden = !document.documentElement.requestFullscreen; addEventListener('resize', () => W.resize()); window.__kk = { G, W, TL, start, step, sim, pick, tickFrame, up, cap, range, startAt(st, wv, u = {}) { start(dk, duo, { stage: st, wave: wv, up: u }); } };
+$('fsB').hidden = !document.documentElement.requestFullscreen; addEventListener('resize', () => W.resize()); window.__kk = { G, W, TL, ST, FU, HR, HZ, HEROES, start, step, sim, pick, tickFrame, up, cap, range, startAt(st, wv, u = {}) { start(dk, duo, { stage: st, wave: wv, up: u }); } };
 menu(); show('title'); $('load').remove(); requestAnimationFrame(frame); document.fonts?.load('20px Jua', '만복');
