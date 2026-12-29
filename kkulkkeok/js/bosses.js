@@ -1,0 +1,55 @@
+// 적의 행동. 각 행동은 generator 이고 yield 한 값(초)만큼 쉬었다가 이어진다.
+const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
+
+export function makeAI(K) {
+  const { G, shoot, near, warn, line, play, shake, spawn, burst } = K;
+  const aim = (e, p = near(e.x, e.z)) => Math.atan2(p.z - e.z, p.x - e.x);
+  const ring = (e, n, sp, o = {}, off = 0) => { for (let i = 0; i < n; i++) if (!o.gap || ((i + (o.gs || 0)) % n) >= o.gap) shoot(e.x, e.z, off + i / n * TAU, sp, o); play('shoot'); };
+  const fan = (e, n, w, sp, o = {}, a = aim(e)) => { for (let i = 0; i < n; i++) shoot(e.x, e.z, a + (n > 1 ? (i / (n - 1) - .5) * w : 0), sp, o); play('shoot'); };
+  const rest = (e, s) => s * G.D.rate * (e.boss ? [1, .82, .66][e.phase] : e.elite ? .75 : 1);
+
+  /* ---------- 졸개 ---------- */
+  const mob = {
+    *lantern(e) { yield rnd(.5, 1.6); for (;;) { const n = e.elite ? 5 : 1 + (G.stage > 0) + (G.stage > 2); e.sq = 1; yield .28; for (let i = 0; i < n; i++) { shoot(e.x, e.z, aim(e), 5.6); play('shoot'); yield .16; } yield rest(e, 1.9); } },
+    *mushroom(e) { yield rnd(.6, 1.8); for (;;) { e.sq = 1.5; yield .4; const o = rnd(0, 1); ring(e, e.elite ? 18 : 9 + G.stage, 3.7, {}, o); if (e.elite) { yield .35; ring(e, 18, 3.7, { p: true, gap: 9 }, o + .17); } yield rest(e, 2.9); } },
+    *kite(e) { yield rnd(.5, 1.4); for (;;) { e.sq = 1; yield .3; fan(e, e.elite ? 9 : 4 + (G.stage > 1), e.elite ? 1.5 : .85, 5); yield rest(e, 2.4); } },
+    *stone(e) {
+      yield rnd(.8, 1.6); for (;;) {
+        const a = aim(e), T = .85 * (G.D.rate * .5 + .5); e.face = a; e.stop = true; e.sq = 1.6; line(e.x, e.z, a, 9, 1.7, T); yield T; e.dash = { a, v: 14, t: .62 }; play('dash'); yield .64; shake(.35);
+        fan(e, e.elite ? 16 : 7, TAU * (e.elite ? .94 : .86), 4.2, {}, a); K.blast(e.x, e.z, 1.7, [1.2, .8, .45]); yield .4; e.stop = false; yield rest(e, 2);
+      }
+    },
+    *toad(e) { yield rnd(.6, 1.6); for (let k = 0; ; k++) { e.sq = 1.4; yield .35; const p = k % 2 === 0; fan(e, p ? (e.elite ? 5 : 3) : 5, p ? .7 : 1.1, p ? 4.3 : 5, { p, r: p ? .42 : .34 }); yield rest(e, 1.9); } },
+    *drum(e) { yield rnd(.6, 1.5); for (;;) { e.stop = true; let a = rnd(0, 6); const d = Math.random() < .5 ? 1 : -1, n = e.elite ? 3 : 2; for (let i = 0; i < 16; i++) { for (let j = 0; j < n; j++) shoot(e.x, e.z, a + j / n * TAU, 4.4, { p: i % 8 === 7 }); a += .3 * d; e.sq = .7; play('shoot'); yield .11; } e.stop = false; yield rest(e, 2.4); } },
+    *ice(e) { yield rnd(.6, 1.5); for (;;) { const p = near(e.x, e.z), n = e.elite ? 5 : 3; for (let i = 0; i < n; i++) { const x = p.x + rnd(-1, 1) * i * 1.4, z = p.z + rnd(-1, 1) * i * 1.4; warn(x, z, 1.25, .95, () => { K.blast(x, z, 1.5, [.5, 1, 1.6]); for (let k = 0; k < 6; k++) shoot(x, z, k / 6 * TAU + .3, 4); }); yield .18; } e.sq = 1.2; yield rest(e, 2.5); } }
+  };
+
+  /* ---------- 보스 ---------- */
+  const goto = (e, x, z, s = 5) => { e.tx = x; e.tz = z; e.ts = s; };
+  const bee = [
+    function* (e) { goto(e, rnd(-3, 3), rnd(-5, -2)); yield .5; for (let k = 0; k < 3 + e.phase; k++) { ring(e, 18 + e.phase * 3, 4.3, { gap: 3, gs: Math.random() * 18 | 0 }, k * .12); e.sq = 1; yield .55; } },
+    function* (e) { for (let k = 0; k < 4 + e.phase; k++) { goto(e, near(e.x, e.z).x * .6 + rnd(-4, 4), rnd(-7, -3), 9); yield .38; fan(e, 5 + e.phase, .9, 6); e.sq = .8; yield .3; } },
+    function* (e) { goto(e, 0, -2); yield .7; let a = rnd(0, 6); for (let i = 0; i < 34 + e.phase * 8; i++) { const n = 2 + (e.phase > 1); for (let j = 0; j < n; j++) shoot(e.x, e.z, a + j / n * TAU, 4.4, { p: i % 6 === 5, w: .12 }); a += .265; if (i % 3 === 0) play('shoot'); yield .09; } },
+    function* (e) { if (G.en.length > 4) return; for (const s of [-1, 1]) spawn(e.phase ? 'kite' : 'lantern', s * 7, rnd(-4, 3)); yield .8; }
+  ];
+  const imugi = [
+    function* (e) { e.mode = 'swim'; e.sv = 1.5 + e.phase * .2; for (let i = 0; i < 22 + e.phase * 6; i++) { const a = Math.atan2(-e.z, -e.x); shoot(e.x, e.z, a + rnd(-.3, .3), 4.4, { p: i % 7 === 6 }); if (e.phase) shoot(e.segs[7].x, e.segs[7].z, a + rnd(-.8, .8), 3.8); if (i % 2) play('shoot'); yield .17; } },
+    function* (e) { e.mode = 'swim'; e.sv = .8; for (let k = 0; k < 7 + e.phase * 3; k++) { const p = near(e.x, e.z), j = k % 3 ? 1 : 0, x = p.x + j * rnd(-4, 4), z = p.z + j * rnd(-4, 4); warn(x, z, 1.5, .95, () => { K.blast(x, z, 1.8, [.4, 1, 1.5]); play('boom'); for (let i = 0; i < 6 + e.phase * 2; i++) shoot(x, z, i / (6 + e.phase * 2) * TAU, 3.7); }); yield .3; } yield .5; },
+    function* (e) { e.mode = 'hold'; goto(e, 0, -7.5, 9); yield .9; const p = near(e.x, e.z), a0 = Math.atan2(p.z - e.z, p.x - e.x), d = Math.random() < .5 ? 1 : -1; line(e.x, e.z, a0 - d * .9, 22, 1.6, .7); yield .7; for (let i = 0; i < 36; i++) { const a = a0 + d * (-.9 + i / 36 * 1.8); shoot(e.x, e.z, a, 8.5); shoot(e.x, e.z, a + rnd(-.1, .1), 6.6); if (e.phase && i % 6 === 0) shoot(e.x, e.z, a0 + rnd(-1.3, 1.3), 3.8, { p: true, r: .42 }); if (i % 2) play('shoot'); yield .055; } e.mode = 'swim'; }
+  ];
+  const scare = [
+    function* (e) { for (let k = 0; k < 2 + e.phase; k++) { const a = aim(e); e.stop = true; e.face = a; line(e.x, e.z, a, 13, 2.6, .75); play('warn'); yield .75; e.spin = 1; e.dash = { a, v: 19, t: .6 }; play('dash'); for (let i = 0; i < 6; i++) { yield .1; for (const s of [-1, 1]) shoot(e.x, e.z, a + s * 1.57, 3.4, { ac: .6 }); } shake(.4); e.spin = 0; yield .3; } e.stop = false; },
+    function* (e) { goto(e, 0, 0, 8); yield .9; e.spin = .6; let a = rnd(0, 6); const n = 4 + (e.phase > 1), d = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 40; i++) { for (let j = 0; j < n; j++) shoot(e.x, e.z, a + j / n * TAU, 5, { p: j === 0 && i % 2 === 0 }); a += d * (.055 + e.phase * .012); if (i % 3 === 0) play('shoot'); yield .1; } e.spin = 0; },
+    function* (e) { goto(e, rnd(-5, 5), -8); for (let k = 0; k < 4 + e.phase; k++) { const h = k % 2, g = rnd(-7, 7); for (let i = -7; i <= 7; i++) { const u = i * 1.7; if (Math.abs(u - g) < 2.2) continue; const L = Math.sqrt(Math.max(0, 13.4 ** 2 - u * u)); h ? shoot(-L, u, 0, 4.9, { crow: 1 }) : shoot(u, -L, Math.PI / 2, 4.9, { crow: 1 }); } play('warn'); yield 1.05 - e.phase * .1; } },
+    function* (e) { for (let k = 0; k < 3 + e.phase; k++) { fan(e, 7, 1.3, 5.6); yield .3; fan(e, 6, 1.1, 5.6, { p: k % 2 === 1 }); yield .45; } }
+  ];
+  const frost = [
+    function* (e) { for (let k = 0; k < 3 + e.phase; k++) { e.jump = 1; yield .5; shake(.6); play('boom'); K.blast(e.x, e.z, 3.2, [.5, 1, 1.6], true); ring(e, 30, 4.7, { gap: 5, gs: Math.random() * 30 | 0 }, k * .1); if (e.phase > 1) ring(e, 12, 3, { p: true }, k); yield .45; } },
+    function* (e) { for (let k = 0; k < 3; k++) { const p = near(e.x, e.z), a = rnd(0, 3.14), n = 5 + e.phase; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 2.3, x = p.x + Math.cos(a) * u, z = p.z + Math.sin(a) * u; if (Math.hypot(x, z) > 13) continue; warn(x, z, 1.15, .85, () => { K.blast(x, z, 1.4, [.5, 1, 1.6]); for (let j = 0; j < 4; j++) shoot(x, z, a + .78 + j * 1.57, 4.2); }); } play('warn'); yield .62; } yield .5; },
+    function* (e) { for (let k = 0; k < 2 + e.phase; k++) { e.sq = 1; yield .35; const a = aim(e), n = 1 + (e.phase > 0) * 2; for (let i = 0; i < n; i++) shoot(e.x, e.z, a + (i - (n - 1) / 2) * .6, 7.5, { r: .85, big: 10 + e.phase * 2, life: 1.05 }); play('dash'); yield .75; } yield .6; },
+    function* (e) { goto(e, 0, -1, 5); yield .9; let a = rnd(0, 6), b = -a; for (let i = 0; i < 46 + e.phase * 10; i++) { const n = 2 + (e.phase > 0); for (let j = 0; j < n; j++) shoot(e.x, e.z, a + j / n * TAU, 4.7); if (i % 2 === 0) for (let j = 0; j < 2; j++) shoot(e.x, e.z, b + j * Math.PI, 3.6, { p: i % 4 === 0 }); a += .235; b -= .3; if (i % 3 === 0) play('shoot'); yield .1; } }
+  ];
+  const B = { bee, imugi, scare, frost };
+  function* boss(e) { yield 1.4; let last = -1; for (;;) { const L = B[e.t]; let i; do i = Math.random() * L.length | 0; while (i === last); last = i; yield* L[i](e); goto(e, rnd(-5, 5), rnd(-7, 0), 4); yield rest(e, 1.15); } }
+  return e => e.boss ? boss(e) : mob[e.t](e);
+}

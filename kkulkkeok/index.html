@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>꿀꺽 도깨비</title>
+<meta name="description" content="날아오는 탄을 꿀꺽 삼켰다가 몽땅 되쏘는 도깨비 액션 게임">
+<meta property="og:type" content="website">
+<meta property="og:title" content="꿀꺽 도깨비">
+<meta property="og:description" content="날아오는 탄을 꿀꺽 삼켰다가 몽땅 되쏘는 도깨비 액션 게임">
+<meta property="og:url" content="https://rnswkwlsxor-bit.github.io/play/kkulkkeok/">
+<meta property="og:image" content="https://rnswkwlsxor-bit.github.io/play/kkulkkeok/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#24102f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="꿀꺽 도깨비">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Yeon+Sung&display=swap">
+<style>
+:root{--ink:#24102f;--paper:#fff0cf;--hot:#ff6b35;--jade:#35d6b5;--gold:#ffc93c;--night:#2a1238;color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;overflow:hidden;background:#3b2566;overscroll-behavior:none}
+body{color:var(--paper);font:17px/1.45 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#gl{touch-action:none}#txt{pointer-events:none}
+[hidden]{display:none!important}
+h1,h2,.yt{font-family:"Yeon Sung",Jua,serif;font-weight:400;line-height:1.05}
+button{font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:14px;min-height:48px;padding:10px 20px;cursor:pointer;box-shadow:0 5px 0 #b98d5c,0 10px 22px #0005;transition:transform .1s,box-shadow .1s,background .15s}
+button:hover{background:#fff}button:active{transform:translateY(4px);box-shadow:0 1px 0 #b98d5c}button:focus-visible{outline:3px solid var(--jade);outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+.go{background:var(--hot);color:#fff;box-shadow:0 6px 0 #a63612,0 12px 26px #0006;font-size:23px;padding:13px 34px}.go:hover{background:#ff8350}.go:active{box-shadow:0 2px 0 #a63612}
+.pan{position:fixed;inset:0;display:flex;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));overflow:auto}
+.dim{background:#1d0b2acc}.box{margin:auto;width:min(560px,100%);text-align:center}.box h2{font-size:clamp(38px,7vw,54px);margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"../lib/three/three.module.min.js","three/addons/":"../lib/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="txt"></canvas>
+<div id="hurt"></div><div id="flash"></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))}.playing #hud{opacity:1}
+#hud .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hp{display:flex;gap:3px;flex-wrap:wrap;max-width:250px;filter:drop-shadow(0 2px 0 #24102f)}.hp+.hp{margin-top:5px}
+.hp i{width:24px;height:22px;background:#24102f99;clip-path:path("M12 21C4 15 1 11 1 6.5 1 3 3.5 1 6.5 1 9 1 11 2.5 12 4.5 13 2.5 15 1 17.5 1 20.5 1 23 3 23 6.5 23 11 20 15 12 21Z")}.hp i.on{background:linear-gradient(#ff8a7a,#ef2f4c)}#hp2 i.on{background:linear-gradient(#a9c0ff,#3e5bd6)}
+#where{display:flex;gap:6px;align-items:center;font-size:19px;text-shadow:0 2px 4px #24102f;margin-top:8px}#where i{width:11px;height:11px;border-radius:50%;background:#24102faa;border:2px solid var(--paper)}#where i.dn{background:var(--jade)}#where i.on{background:var(--hot)}#where i.b{width:15px;height:15px;border-radius:4px;transform:rotate(45deg);margin-left:3px}
+.rt{text-align:right;display:flex;gap:14px;align-items:flex-start}#score{font-size:30px;line-height:1;text-shadow:0 3px 0 #24102f}#combo{color:var(--gold);font-size:18px;height:30px;text-shadow:0 2px 0 #24102f}#combo b{font-size:28px;font-weight:400}
+#pz{pointer-events:auto;width:46px;min-height:46px;padding:0;border-radius:50%;display:grid;place-items:center}#pz::before{content:"";width:14px;height:16px;border:solid var(--ink);border-width:0 5px}
+#ults{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:20px;display:flex;gap:7px;align-items:center}#ults::after{content:"E 필살기";font-size:15px;text-shadow:0 2px 3px #24102f}.touch #ults{display:none}
+#ults i{width:16px;height:38px;border-radius:9px 9px 4px 4px;background:#24102f99;border:2px solid #fff0cf66}#ults i.on{background:linear-gradient(#ffe48a,#f09a1a);border-color:#fff6d8;box-shadow:0 0 12px #ffc93c99}
+#toolH{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:70px;font-size:18px;text-shadow:0 2px 3px #24102f}#toolH b{font-weight:400;display:inline-block;background:var(--gold);color:var(--ink);border-radius:7px;padding:0 9px;text-shadow:none}#toolH small{font-size:14px;opacity:.85}.touch #toolH{display:none}
+#boss{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(460px,42vw);text-align:center}#bN{font:24px "Yeon Sung",Jua;text-shadow:0 2px 0 #24102f}.bar{height:14px;background:#24102fcc;border:2px solid var(--paper);border-radius:8px;overflow:hidden}#bB{height:100%;background:linear-gradient(#ffb03c,#ef3f2c);transform-origin:left;transition:transform .15s}
+#ann{position:fixed;left:0;right:0;top:27%;text-align:center;opacity:0;pointer-events:none}#ann.on{animation:an 2.2s both}#anA{font:clamp(48px,10vw,92px)/1 "Yeon Sung",Jua;text-shadow:0 5px 0 #24102f,0 0 34px #ff6b35aa}#anB{font-size:21px;text-shadow:0 2px 4px #24102f;margin-top:8px}
+@keyframes an{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+#toast{position:fixed;left:0;right:0;top:19%;text-align:center;font:28px "Yeon Sung",Jua;color:#ffd9c2;text-shadow:0 3px 0 #24102f;opacity:0;transition:opacity .25s;pointer-events:none}#toast.on{opacity:1}
+#tip{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:14px 26px;border-radius:16px;text-align:center;box-shadow:0 6px 0 #b98d5c,0 14px 30px #0006;pointer-events:none;width:max-content;max-width:88vw}#tipT{font-size:23px}#tipD{color:#7c4a35}
+.touch #tip{bottom:auto;top:18%}#skip{position:fixed;right:18px;bottom:20px;font-size:15px}.touch #skip{bottom:auto;top:84px}
+#ultTxt{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;font:clamp(44px,9vw,104px)/1.1 "Yeon Sung",Jua;color:var(--gold);text-align:center;text-shadow:0 6px 0 #7a2331,0 0 50px #ff9a1a}#ultTxt.on{animation:ul 1.15s both}@keyframes ul{0%{opacity:0;transform:scale(2.2) rotate(-7deg)}16%{opacity:1;transform:scale(1) rotate(-4deg)}75%{opacity:1;transform:scale(1.04) rotate(-4deg)}100%{opacity:0;transform:scale(1.2) rotate(-4deg)}}
+#hurt,#flash{position:fixed;inset:0;pointer-events:none;opacity:0}#hurt{background:radial-gradient(ellipse at center,#ff1f3a00 52%,#ff1f3a 115%);will-change:opacity}#hurt.on{animation:fd .5s}#flash{background:#fff3c4}#flash.on{animation:fd .4s}@keyframes fd{0%{opacity:.75}100%{opacity:0}}
+#pads{pointer-events:none;opacity:0}.playing #pads{opacity:1}#pads button{position:fixed;pointer-events:none;touch-action:none;border-radius:50%;padding:0;display:grid;place-items:center;border:3px solid #fff6;box-shadow:0 5px 16px #0005;color:#fff;text-shadow:0 2px 3px #0008;line-height:1.1}.playing #pads button{pointer-events:auto}
+#tE{right:max(22px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:116px;height:116px;background:#ff6b35dd;font-size:26px}#tD{right:150px;bottom:34px;width:72px;height:72px;background:#2aa894dd}#tT{right:136px;bottom:122px;width:88px;height:88px;background:#8a4fd8ee;font-size:16px;animation:pl .5s infinite alternate}@keyframes pl{to{box-shadow:0 0 0 8px #ffd25788}}#tU{right:30px;bottom:164px;width:72px;height:72px;background:#d99213dd}#pads button.dn{transform:scale(.92);background:#fff;color:var(--ink);text-shadow:none}
+#joy{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;background:#24102f66;border:3px solid #fff5;opacity:0;pointer-events:none;display:grid;place-items:center}#nub{width:50px;height:50px;border-radius:50%;background:var(--paper)}
+@media(max-width:600px){#boss{top:104px;width:78vw}#score{font-size:24px}.hp{max-width:150px}.hp i{zoom:.85}}
+</style>
+<div id="hud"><div class="top"><div><div class="hp" id="hp1"></div><div class="hp" id="hp2"></div><div id="where"></div></div><div class="rt"><div><div id="score">0</div><div id="combo"></div></div><button id="pz" aria-label="일시정지"></button></div></div><div id="boss" hidden><div id="bN"></div><div class="bar"><div id="bB"></div></div></div><div id="ults"></div><div id="toolH"></div></div>
+<div id="ann"><div id="anA"></div><div id="anB"></div></div><div id="toast" role="status"></div><div id="ultTxt">금 나와라<br>뚝딱!</div>
+<div id="tip" hidden><div id="tipT"></div><div id="tipD"></div></div><button id="skip" hidden>연습 건너뛰기</button>
+<div id="joy"><div id="nub"></div></div>
+<div id="pads" hidden><button id="tT" hidden><span><span id="tTn"></span><br>던지기</span></button><button id="tU">필살<span id="ultN">3</span></button><button id="tD">구르기</button><button id="tE">꿀꺽</button></div>
+
+<style>
+#title{background:linear-gradient(90deg,#24102fd9,#24102f66 38%,#24102f00 60%)}.menu{width:min(470px,100%);margin:auto auto auto clamp(0px,5vw,90px)}
+h1{font-size:clamp(56px,min(10.5vw,17vh),132px);line-height:.9;color:var(--paper);text-shadow:0 6px 0 #a63612,0 14px 34px #0007;margin-bottom:12px}h1 span{display:block}
+.lead{font-size:19px;margin-bottom:20px;text-shadow:0 2px 5px #24102f}.seg{display:flex;gap:6px;background:#24102fb3;padding:6px;border-radius:16px;margin-bottom:10px}.seg button{flex:1;background:none;color:var(--paper);box-shadow:none;min-height:44px;padding:6px}.seg button:hover{background:#fff2}.seg button:active{transform:none}.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#best{min-height:25px;font-size:16px;margin-bottom:14px;text-shadow:0 2px 4px #24102f}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}#cont{width:100%;margin-bottom:12px}#go{width:100%}.row button{flex:1}
+#keys2{background:#24102fcc;border-radius:12px;padding:10px 14px;font-size:15px;margin-top:14px}
+@media(max-aspect-ratio:21/20){#title{align-items:flex-end;background:linear-gradient(#24102f99,#24102f00 30%,#24102f00 48%,#24102fee 78%)}.menu{margin:0 auto;display:flex;flex-direction:column;min-height:100%}h1{text-align:center;font-size:clamp(60px,19vw,110px)}.lead{text-align:center;margin-bottom:auto}}
+@media(max-height:700px) and (min-aspect-ratio:21/20){h1{font-size:58px}h1 span{display:inline}.lead{margin-bottom:8px}#best{margin-bottom:6px}.row{margin-top:10px}}
+h1 .nm{font-size:.6em;line-height:1.1;white-space:nowrap}h1 .nm b{font-weight:400;margin-right:.12em}h1 .nm i{font-style:normal;color:#6fe3f0}h1 .nm .h{color:#ff9d86}
+</style>
+<main class="pan" id="title"><div class="menu"><h1 aria-label="꿀꺽 도율깨비 도하깨비"><span>꿀꺽</span> <span class="nm"><b>도<i>율</i>깨비</b> <b>도<i class="h">하</i>깨비</b></span></h1><p class="lead">날아오는 탄을 꿀꺽 삼켰다가 몽땅 되쏘세요</p>
+<div><button id="cont" hidden></button><div class="seg"><button id="p1">혼자</button><button id="p2">둘이서</button></div><div class="seg" id="hero"></div><div class="seg" id="diffs"></div><p id="best"></p><button class="go" id="go">시작하기</button><p id="keys2" hidden>1P: WASD, 스페이스 꿀꺽, 왼쪽 Shift 구르기, E 필살기, F 던지기<br>2P: 방향키, 마침표(.) 꿀꺽, 빗금(/) 구르기, 쉼표(,) 필살기, M 던지기. 게임패드도 됩니다</p><p id="soft" hidden>브라우저가 그래픽카드를 쓰지 않아 끊길 수 있습니다. 브라우저 설정에서 “하드웨어 가속”을 켜고 다시 시작해 주세요</p><div class="row"><button id="hBtn">하는 법</button><button id="oBtn">설정</button><button id="fsB">전체 화면</button></div></div></div></main>
+
+<style>
+#cards .box{width:min(960px,100%)}#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:22px 0 26px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 16px 18px;border-radius:6px;background:linear-gradient(#ffe9a8,#f7cf6c);color:#4a1520;box-shadow:0 0 0 5px #f7cf6c,0 0 0 8px #b3261e,0 18px 34px #0008;animation:cd .4s calc(var(--i)*.08s) both;min-height:320px}@keyframes cd{0%{opacity:0;transform:translateY(60px) rotate(4deg)}}
+.card:hover,.card:focus-visible{background:linear-gradient(#fff3c9,#ffdf8a);transform:translateY(-10px)}.card:active{transform:translateY(-4px)}.seal{font:104px/1.1 "Yeon Sung",Jua;color:#c1201a}.card strong{font-size:25px;font-weight:400}.ds{font-size:17px;color:#6b2f2a}.rar{font-size:14px;padding:2px 12px;border-radius:20px;background:#4a152022}
+.r1{background:linear-gradient(#d8fff0,#8fe0c6);box-shadow:0 0 0 5px #8fe0c6,0 0 0 8px #0f7a66,0 18px 34px #0008}.r1:hover,.r1:focus-visible{background:linear-gradient(#efffF9,#b2f0db)}.r1 .seal{color:#0b6f5c}.r1 .ds{color:#1d5548}.r1 strong{color:#0c3f35}
+.r2{background:linear-gradient(#4b1d63,#2b0f3f);color:#ffe9a8;box-shadow:0 0 0 5px #2b0f3f,0 0 0 8px #ffc93c,0 0 44px #ffc93c88}.r2:hover,.r2:focus-visible{background:linear-gradient(#63297f,#3b1656)}.r2 .seal{color:#ffc93c;text-shadow:0 0 24px #ff9a1a}.r2 .ds{color:#f3d9ff}.r2 .rar{background:#ffc93c;color:#2b0f3f}
+.lv{display:flex;gap:5px;margin-top:auto;padding-top:8px}.lv i{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;opacity:.75}.lv .on{background:currentColor}.lv .nx{background:var(--hot);opacity:1}
+@media(max-width:700px){#list{grid-template-columns:1fr;gap:20px;margin:14px 4px 20px}.card{min-height:0;display:grid;grid-template-columns:78px minmax(0,1fr);gap:0 12px;text-align:left;padding:10px 14px}.seal{font-size:66px;grid-row:1/5;align-self:center;text-align:center}.rar{justify-self:start;font-size:13px}.card strong{font-size:21px}.ds{font-size:15.5px}.lv{padding-top:5px}#cards h2{font-size:34px}}
+#oL{list-style:none;padding:0;margin:18px auto;width:min(380px,100%)}#oL li{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px dashed #fff0cf55}#oL b{font-weight:400;color:var(--gold)}#oP{font-size:clamp(50px,11vw,76px);line-height:1.1;color:var(--gold);margin-top:14px}#oN{display:inline-block;background:var(--jade);color:var(--ink);border-radius:20px;padding:2px 16px}
+.col{display:flex;flex-direction:column;gap:14px;width:min(340px,100%);margin:18px auto 0}.sheet{background:var(--paper);color:var(--ink);border-radius:20px;padding:24px 26px;text-align:left;box-shadow:0 8px 0 #b98d5c}.sheet h2{font-size:40px;text-align:center}.sheet .go{display:block;margin:20px auto 0}
+.how{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center;margin-top:12px}.how b{font-weight:400;background:var(--ink);color:var(--paper);border-radius:9px;padding:5px 12px;text-align:center}.how .o{background:#ff8a1f;color:#2a0d00}.how .v{background:#8a2be2;color:#fff}
+.set{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:16px 0}input[type=range]{width:100%;accent-color:var(--hot);height:32px}input[type=checkbox]{width:26px;height:26px;accent-color:var(--hot)}select{font:inherit;min-height:44px;border-radius:10px;padding:4px 10px;background:#fff;color:var(--ink);border:2px solid var(--ink)}
+#wipe{position:fixed;inset:-20%;background:radial-gradient(circle,#ff6b35 0 34%,#24102f 34.5%);pointer-events:none;border-radius:50%;transform:scale(0)}#wipe.in{transition:transform .46s cubic-bezier(.6,0,.9,.6);transform:scale(1.9)}#wipe.out{transition:opacity .4s;transform:scale(1.9);opacity:0}
+#load{position:fixed;inset:0;background:#24102f;display:grid;place-items:center;text-align:center;font-size:22px}
+#fps{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#24102fcc;border-radius:8px;padding:3px 10px;font-size:14px;pointer-events:none}#soft{background:#ffc93c;color:#24102f;border-radius:12px;padding:10px 14px;font-size:15px;margin-top:12px}
+</style>
+<section class="pan dim" id="cards" hidden><div class="box"><h2 id="ctitle">부적을 고르세요</h2><div id="list"></div><button id="rr"></button></div></section>
+<section class="pan dim" id="pause" hidden><div class="box"><h2>잠깐 쉬는 중</h2><div class="col"><button class="go" id="res">계속하기</button><button id="oBtn2">설정</button><button id="quit">처음 화면으로</button></div></div></section>
+<section class="pan dim" id="over" hidden><div class="box"><h2 id="oT"></h2><p id="oS"></p><div id="oP"></div><span id="oN">새 최고 점수!</span><ul id="oL"></ul><div class="col"><button class="go" id="again"></button><button id="home">처음 화면으로</button></div></div></section>
+<section class="pan dim" id="help" hidden><div class="box sheet"><h2>하는 법</h2><div class="how"><b class="o">주황 탄</b><span>스페이스(마우스 왼쪽)를 누르고 있으면 삼키고, 떼면 삼킨 만큼 되쏩니다</span><b class="v">보라 가시탄</b><span>못 먹습니다. Shift(마우스 오른쪽)로 굴러서 피하세요</span><b>완벽</b><span>탄이 코앞에 왔을 때 딱 누르면 2배로 찹니다</span><b>만복</b><span>배를 꽉 채우고 뱉으면 큰 만복포가 나갑니다. 꽉 찬 뒤에는 더 못 먹으니 조심하세요</span><b>숨</b><span>발밑 옥색 고리만큼 들이마실 수 있습니다</span><b>필살기</b><span>E. 화면의 탄을 모두 금화로 바꿉니다. 우두머리를 잡으면 1번 채워집니다</span><b>살림살이</b><span>하늘에서 떨어진 물건은 다가가면 줍습니다. F로 던지세요. 프라이팬, 냉장고, 청소기 등 8가지 효과가 다릅니다. 순한맛에서는 저절로 던집니다</span><b>거대 변신</b><span>물건을 줍지 않고 꿀꺽 삼키면 6초 동안 거대 도깨비가 되어 다 밟아 버립니다</span><b>떡</b><span>주우면 체력을 1 회복합니다</span><b>둘이서</b><span>쓰러진 짝 옆에 잠시 서 있으면 일으켜 세웁니다</span></div><button class="go bk" id="hBk">알겠어요</button></div></section>
+<section class="pan dim" id="opts" hidden><div class="box sheet"><h2>설정</h2><div class="set"><label for="vm">음악</label><input type="range" id="vm" min="0" max="100"><label for="vs">효과음</label><input type="range" id="vs" min="0" max="100"><label for="shk">화면 흔들림</label><input type="checkbox" id="shk"><label for="ql">그래픽</label><select id="ql"><option value="auto">자동 (느리면 낮춤)</option><option value="0">높음</option><option value="1">보통</option><option value="2">가벼움</option></select><label for="fpsC">속도 표시</label><input type="checkbox" id="fpsC"><span>연습</span><button id="retut">연습 다시 보기</button></div><button class="go bk" id="oBk">닫기</button></div></section>
+<div id="fps" hidden></div><div id="wipe"></div><div id="load"><div id="loadT">도깨비를 깨우는 중…</div></div>
+<script>addEventListener('error',e=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
