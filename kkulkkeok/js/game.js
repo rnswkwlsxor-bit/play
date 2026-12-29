@@ -37,7 +37,7 @@ function hurtPlayer(p, x, z) {
   if (p.pot) { p.pot = false; p.potT = 14 / (up('pot') || 1); p.inv = .8; burst(p.x, 1, p.z, 20, JADE, 7); pop(p.x, 2.4, p.z, '솥뚜껑이 막았다!', '#7dffd9', 20); A.play('perfect'); return; }
   p.hp--; p.inv = 1.35; G.combo = 0; shake(.8); freeze(.09); A.play('hurt'); burst(p.x, 1, p.z, 22, [1.5, .3, .3], 8); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
   const a = Math.atan2(p.z - z, p.x - x); p.vx = Math.cos(a) * 9; p.vz = Math.sin(a) * 9; fx.sparks(p.x, 1, p.z, 20, 11, [1.6, .3, .35], .4); W.flash(p.x, p.z, [1, .2, .25], 40); W.shock(p.x, p.z, .7); buzz(70); p.inh = false; p.lock = true;
-  if (p.hp <= 0 && G.dk === 'kid') { p.hp = maxHp(); p.inv = 4; G.bul.length = 0; W.shock(p.x, p.z, 1.4); pop(p.x, 2.4, p.z, '다시 힘내자!', '#8dffb0', 30, 1.6); A.play('heal'); return; }
+  if (p.hp <= 0 && G.dk === 'kid') { p.hp = maxHp(); p.inv = 4; G.clr = 1; W.shock(p.x, p.z, 1.4); pop(p.x, 2.4, p.z, '다시 힘내자!', '#8dffb0', 30, 1.6); A.play('heal'); return; }
   if (p.hp <= 0) { p.hp = 0; p.down = true; p.rev = 0; p.belly = 0; p.spitQ.length = 0; if (!alive().length) lose(); else pop(p.x, 2, p.z, '구해 줘!', '#ffd257', 24, 1.6); }
 }
 function heal(p, n) { if (p.down) return; const h = Math.min(maxHp(), p.hp + n); if (h > p.hp) { p.hp = h; pop(p.x, 2.3, p.z, '체력 +' + n, '#8dffb0', 20); A.play('heal'); burst(p.x, 1, p.z, 12, [.4, 1.3, .6], 4); } }
@@ -118,7 +118,7 @@ function step(dt) {
   G.t += dt; G.clock += dt; if (G.dk === 'kid' && G.clock % 10 < dt) for (const p of G.pl) heal(p, 1); if (G.comboT > 0 && (G.comboT -= dt) <= 0) G.combo = 0;
   for (const p of G.pl) updPlayer(p, dt);
   for (const e of [...G.en]) if (!e.gone) updEnemy(e, dt);
-  TL.step(dt); updBullets(dt); updShots(dt); updMisc(dt); if (G.state === 'play') flow(dt);
+  TL.step(dt); updBullets(dt); if (G.clr) { G.clr = 0; G.bul.length = 0; } updShots(dt); updMisc(dt); if (G.state === 'play') flow(dt);
 }
 function updPlayer(p, dt) {
   const I = p.I; p.inv -= dt; p.dCd -= dt; p.swing = Math.max(0, p.swing - dt * 4);
