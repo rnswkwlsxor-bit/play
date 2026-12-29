@@ -1,10 +1,8 @@
 // 음악과 효과음. 엔진 소리는 폭발 하나하나를 계산해 만든 뒤 회전수에 맞춰 돌린다.
+import { Band } from '../../core/band.js';
 let C, mus, sfx, rev, nb, step = 0, next = 0, song = 0, fast = 1, vol = { m: .55, s: .8 }, E = null; const _ = null, SR = 32000;
-const T = [
-  { r: 62, b: 146, s: [0, 2, 4, 5, 7, 9, 11], c: [0, 3, 4, 0, 5, 3, 4, 4], m: [4, _, 4, 5, 4, _, 2, _, 0, _, 2, _, 4, _, _, _, 5, _, 5, 6, 5, _, 4, _, 2, _, 4, _, 1, _, _, _, 4, _, 7, _, 6, 5, 4, _, 5, _, 4, _, 2, _, 0, _, 1, _, 2, _, 4, _, 3, 2, 1, _, 1, _, 0, _, _, _] },
-  { r: 65, b: 138, s: [0, 2, 4, 5, 7, 9, 11], c: [0, 5, 3, 4, 0, 5, 3, 4], m: [0, _, 2, 4, 4, _, _, 2, 5, _, 4, _, 2, _, 0, _, 3, _, _, 5, 7, _, 5, _, 4, _, 1, _, 1, _, _, _, 4, _, _, 4, 5, _, 7, _, 9, 7, 5, _, 4, _, _, _, 3, _, 5, _, 3, _, 1, _, 0, _, 0, 2, 0, _, _, _] },
-  { r: 59, b: 144, s: [0, 2, 3, 5, 7, 8, 10], c: [0, 5, 2, 6, 0, 5, 3, 4], m: [0, _, _, 4, _, _, 3, _, 2, _, 1, _, 2, _, 4, _, 5, _, _, 4, _, _, 2, _, 4, _, 3, 2, 1, _, _, _, 0, _, _, 4, _, _, 6, _, 7, _, 6, _, 4, _, 5, _, 5, _, 4, _, 3, _, 2, _, 1, _, 2, _, 0, _, _, _] }
-], hz = m => 440 * 2 ** ((m - 69) / 12), nt = (S, d) => S.r + S.s[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+const LIST = ['play', 'home', 'market', 'space', 'town', 'market', 'snow', 'goal'], name = i => typeof i === 'string' ? i : LIST[i] || LIST[0];
+let band; const hz = m => 440 * 2 ** ((m - 69) / 12), nt = (S, d) => S.r + S.s[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
 const buf = (n, f, ch = 1, sr = SR) => { const b = C.createBuffer(ch, n, sr); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); f(d, c); } return b; };
 /* 엔진: 4기통. 한 번 터질 때마다 배기관이 울리는 모양을 이어 붙인다 */
 function engineBuf(rpm, bright, seed) {
@@ -19,7 +17,7 @@ function init() {
   rev = C.createConvolver(); const sr = C.sampleRate; rev.buffer = buf(sr * 1.5 | 0, d => { let l = 0; for (let i = 0; i < d.length; i++) { l += ((Math.random() * 2 - 1) - l) * .45; d[i] = l * Math.exp(-i / sr * 4.4) * .9; } }, 2, sr); const rg = C.createGain(); rg.gain.value = .3; rev.connect(rg).connect(lim); volume(vol.m, vol.s);
 }
 export function volume(m, s) { vol = { m, s }; if (C) { mus.gain.value = m * .5; sfx.gain.value = s * .8; } }
-export const pause = p => C && (p ? C.suspend() : C.resume()), setSong = (i, f = 1) => { if (i !== song) step = 0; song = i; fast = f; };
+export const pause = p => C && (p ? C.suspend() : C.resume()), setSong = (i, f = 1) => { song = i; fast = f; band?.set(name(i), f); };
 const envG = (t, v, d, a = .004) => { const g = C.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0004, t + d); return g; };
 function tone(a, b, d, v, ty = 'sine', t = C.currentTime, o = sfx, w = 0) { const s = C.createOscillator(), g = envG(t, o === sfx ? v * 1.55 : v, d); s.type = ty; s.frequency.setValueAtTime(a, t); s.frequency.exponentialRampToValueAtTime(Math.max(20, b), t + d); s.connect(g).connect(o); if (w) g.connect(rev); s.start(t); s.stop(t + d + .02); }
 function noise(d, f, q, v, t = C.currentTime, o = sfx, f1, ty = 'bandpass', w = 0, a = .004) { const s = C.createBufferSource(), b = C.createBiquadFilter(), g = envG(t, v, d, a); s.buffer = nb; b.type = ty; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + d); b.Q.value = q; s.connect(b).connect(g).connect(o); if (w) g.connect(rev); s.start(t, Math.random() * 1.4, d + .05); }
@@ -28,12 +26,7 @@ function lead(f, d, v, t) { const g = envG(t, v, d, .012), l = C.createBiquadFil
 function bass(f, d, v, t) { const g = envG(t, v, d, .006), l = C.createBiquadFilter(); l.type = 'lowpass'; l.Q.value = 5; l.frequency.setValueAtTime(f * 8, t); l.frequency.exponentialRampToValueAtTime(f * 1.8, t + d * .8); for (const [k, ty] of [[1, 'sawtooth'], [.5, 'sine']]) { const o = C.createOscillator(); o.type = ty; o.frequency.value = f * k; o.connect(l); o.start(t); o.stop(t + d + .02); } l.connect(g).connect(mus); }
 function stab(fs, d, v, t) { const g = envG(t, v, d, .006), l = C.createBiquadFilter(); l.type = 'bandpass'; l.Q.value = .6; l.frequency.value = 1500; for (const f of fs) { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = Math.random() * 10 - 5; o.connect(l); o.start(t); o.stop(t + d + .02); } l.connect(g).connect(mus); g.connect(rev); }
 const kick = t => { tone(165, 42, .22, .85, 'sine', t, mus); noise(.02, 3000, .7, .25, t, mus); }, snare = t => { noise(.17, 2100, .6, .42, t, mus, 1500, 'bandpass', 1); tone(230, 150, .1, .3, 'triangle', t, mus); }, hat = (t, v, d = .04) => noise(d, 9000, .8, v, t, mus, undefined, 'highpass'), tom = (t, f) => tone(f, f * .5, .22, .5, 'sine', t, mus, 1);
-function tick() {
-  if (C.state !== 'running') return; if (next < C.currentTime - .3) next = C.currentTime + .05;
-  while (next < C.currentTime + .15) { const S = T[song], k = step % 64, pass = (step >> 6) % 4, sp = 60 / (S.b * fast) / 4, t = next + (k % 2 ? sp * .08 : 0), ch = S.c[k >> 3], n = S.m[k], fill = k >= 56 && pass % 2; if (n !== _) { let l = 1; while (l < 6 && k + l < 64 && S.m[k + l] === _) l++; const f = hz(nt(S, n) + 12); lead(f, Math.min(.5, sp * l * .95), .17, t); if (pass > 1) lead(hz(nt(S, n + 2) + 12), Math.min(.4, sp * l * .8), .07, t); }
-    if ([0, 3, 6, 8, 11, 14].includes(k % 16)) bass(hz(nt(S, ch) - 24 + (k % 16 === 6 || k % 16 === 14 ? 12 : 0)), sp * 2.2, .5, t); if (k % 8 === 4 || k % 16 === 10) stab([ch, ch + 2, ch + 4].map(d => hz(nt(S, d))), .16, .16, t); if (pass === 1 || pass === 3) { const f = hz(nt(S, [ch, ch + 2, ch + 4, ch + 7][k % 4]) + 24); tone(f, f, .1, .035, 'triangle', t, mus, 1); }
-    if (fill) { if (k % 2 === 0) tom(t, [260, 220, 180, 140][(k - 56) >> 1]); snare(t); } else { if (k % 8 === 0 || k % 16 === 10) kick(t); if (k % 8 === 4) snare(t); } hat(t, k % 4 === 2 ? .15 : k % 2 ? .045 : .08, k % 16 === 14 ? .16 : .035); if (!k && pass % 2 === 0) noise(1.3, 6500, .5, .2, t, mus, undefined, 'highpass', 1); next += sp; step++; }
-}
+function tick() { if (!band) { band = new Band(C, mus, rev); band.set(name(song), fast); } band.tick(); }
 /* 계속 나는 소리: 엔진, 흡기, 타이어, 바람, 흙길, 터빈, 옆 차 */
 function loops() {
   const L = (b, o, rate = 1) => { const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; g.gain.value = 0; s.connect(g).connect(o); s.start(0, Math.random()); return { s, g }; }, F = (ty, f, q, o) => { const b = C.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.Q.value = q; b.connect(o); return b; }; E = { rpm: 0, gear: 0, cut: 0, t: 0 };

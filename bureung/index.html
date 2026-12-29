@@ -33,11 +33,12 @@ button{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink)
 .pan{position:fixed;inset:0;display:flex;overflow:auto;padding:var(--t) var(--r) var(--b) var(--l)}.dim{background:#0b2f66a8}
 .box{margin:auto;width:min(500px,100%);background:#fff;border:4px solid var(--ink);border-radius:28px;padding:24px;box-shadow:0 10px 0 var(--ink);animation:pop .28s cubic-bezier(.2,1.5,.5,1)}.box h2{font-size:40px;text-align:center;margin-bottom:12px}.col{display:grid;gap:12px;margin-top:18px}@keyframes pop{0%{transform:scale(.8);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
+#bark{position:fixed;right:var(--r);top:calc(var(--t) + 190px);z-index:3;display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:3px 14px 3px 5px;font-size:18px;opacity:0;pointer-events:none;max-width:min(300px,60vw)}#bark img{width:46px;height:46px}#bark.on{animation:bk 2.4s}@keyframes bk{0%{opacity:0;transform:translateX(60px)}10%,85%{opacity:1;transform:none}100%{opacity:0}}.lap{flex-wrap:wrap;max-width:calc(100vw - 175px)}.lap .gl{background:var(--red)!important;color:#fff}
 </style>
 <script type="importmap">{"imports":{"three":"../lib/three/three.module.min.js","three/addons/":"../lib/three/addons/"}}</script>
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl"></canvas><div id="bark"></div>
 <style>
 #huds{position:fixed;inset:0;pointer-events:none}.hud{position:absolute;inset:0}.duo .hud{bottom:50%}.duo .h1{top:50%;bottom:0;border-top:4px solid var(--ink)}
 .rk{position:absolute;left:var(--l);top:var(--t);font:30px/1 var(--d);--s:8px}.rk b{font-weight:400;font-size:96px;display:inline-block;--s:12px;-webkit-text-stroke:12px var(--ink);transform:skewX(-8deg)}.rk.up b{animation:ru .4s}@keyframes ru{40%{transform:skewX(-8deg) scale(1.45)}}.rk[data-r="1"] b{color:var(--sun)}.rk[data-r="2"] b{color:#d8ecff}.rk[data-r="3"] b{color:#ffb27a}
@@ -94,6 +95,7 @@ h1{font-size:clamp(54px,min(9vw,17vh),124px);transform:rotate(-4deg) skewX(-6deg
 <script>addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')));addEventListener('error',()=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
 <script src="../lib/visit.js" data-page="/bureung" data-name="부릉부릉"></script>
 <script src="../lib/rank.js"></script>
-<script type="module" src="js/game.js?v=s3"></script>
+<script src="../lib/tale.js?v=t1"></script>
+<script type="module" src="js/game.js?v=t1"></script>
 </body>
 </html>
