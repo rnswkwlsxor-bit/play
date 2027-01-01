@@ -223,7 +223,7 @@ function buildSeason(i) {
 export class World {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.18; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const sc = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(42, 1, .5, 260);
     this.hemi = new THREE.HemisphereLight(); sc.add(this.hemi);
     const k = this.key = new THREE.DirectionalLight(); k.position.set(-9, 20, 8); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 2, far: 50 }); k.shadow.bias = -.0006; k.shadow.normalBias = .04; sc.add(k);
