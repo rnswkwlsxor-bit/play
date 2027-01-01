@@ -85,7 +85,7 @@ h1{font-size:clamp(50px,min(8.2vw,16vh),112px);transform:rotate(-4deg);transform
 @media(max-aspect-ratio:21/20){#pn{padding:6px 16px 8px!important;width:auto!important}#pn p,#pn div{display:none!important}#pw{top:calc(var(--t) + 108px)}#title{grid-template:auto auto 1fr auto auto/minmax(0,1fr)}h1{font-size:clamp(42px,14vw,96px)}#cntB{top:calc(var(--t) + 58px);width:72vw}.rt{grid-template-columns:2fr 4.2fr!important}#stg button{flex-basis:118px;height:64px}#stg b{font-size:18px}}
 @media(max-height:560px) and (min-aspect-ratio:21/20){h1{font-size:14vh}#stg button{height:50px;flex-basis:104px;padding:3px 7px}#stg b{font-size:16px;--s:4px}#stg span{font-size:11px}#pl button{height:54px!important}.dock{gap:2px 14px}#pn{width:240px}#big{font-size:64px}#sc{font-size:28px!important;top:calc(var(--t) + 34px)!important}#pw{top:calc(var(--t) + 68px)}#pw span{font-size:13px;border-width:2px}}
 @media(max-height:400px) and (min-aspect-ratio:21/20){#pn div{display:none}#pl button{height:46px!important;flex-basis:62px}#stg button{height:44px}}
-@media(max-width:400px){#hp{gap:1px!important}#hp svg{width:22px!important;height:21px!important}#cn{padding:3px 8px!important;font-size:17px!important}}
+@media(max-width:400px){#hp{gap:0!important;max-width:150px;flex-wrap:wrap}#hp svg{width:20px!important;height:19px!important}#cn{padding:3px 8px!important;font-size:17px!important}}
 </style>
 <main class="pan" id="title"><h1 class="st">꽥꽥 오리<span class="st">블랙홀 대작전</span></h1><div class="top"><div id="wal" aria-label="모은 사탕"></div><button class="oth" onclick="location.href='../'+location.search">다른 게임</button><button id="hB" aria-label="하는 법">?</button><button id="oB" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button><button id="fsB" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 <div id="pn"></div>
@@ -100,8 +100,8 @@ h1{font-size:clamp(50px,min(8.2vw,16vh),112px);transform:rotate(-4deg);transform
 <script src="../lib/rank.js"></script>
 <script src="../lib/tale.js?v=w3"></script>
 <script src="../lib/ctl.js?v=w3"></script>
-<script src="../lib/ui.js?v=w4"></script>
-<script src="../lib/fun.js?v=w4"></script>
+<script src="../lib/ui.js?v=w5"></script>
+<script src="../lib/fun.js?v=w5"></script>
 <script type="module" src="js/game.js?v=w4"></script>
 </body>
 </html>
