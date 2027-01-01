@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script src="../lib/turn.js?v=w1" data-ask="1"></script>
+<script src="../lib/turn.js?v=w3" data-ask="1"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
 :root{--ink:#1b1f4d;--w:#fff;--red:#ff4f6d;--sun:#ffd23f;--aq:#3fa9f5;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom));--d:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
@@ -52,7 +52,7 @@ button{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink)
 #ohT{position:fixed;left:50%;top:32%;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:7px 16px;opacity:0;pointer-events:none;font-size:18px;text-align:center;width:max-content;max-width:92vw}#ohT.on{animation:oh 6s both}@keyframes oh{0%{opacity:0}5%,90%{opacity:1}100%{opacity:0}}
 #big{position:fixed;left:0;right:0;top:30%;text-align:center;font:clamp(64px,14vw,170px)/1 var(--d);--s:20px;opacity:0;pointer-events:none;word-break:keep-all}#big.sm{font-size:clamp(36px,7vw,84px);--s:14px}#big.tn{font-size:clamp(30px,5vw,60px);--s:11px;top:17%}#big.on{animation:bg 1.25s both}@keyframes bg{0%{opacity:0;transform:scale(2.6) rotate(-8deg)}12%{opacity:1;transform:scale(.92)}20%,78%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.25)}}
 #pops{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pop{position:absolute;font:32px/1 var(--d);--s:8px;white-space:nowrap;opacity:0;translate:-50% -50%}.pop.bg{font-size:44px}.pop.on{animation:pp .8s both}@keyframes pp{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.25)}35%{transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
-#fl{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff}#fl.on{animation:fl .6s ease-out}@keyframes fl{0%{opacity:.95}}
+#fl{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff}#fl.on{animation:fl .6s ease-out}@keyframes fl{0%{opacity:.38}}
 #big{top:24%}
 @media(max-width:620px){#wp{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);right:8px;left:8px;gap:6px}#wp button{flex:1;width:auto;height:58px;font-size:15px}#pw{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 14px);left:auto;right:12px;transform:none;width:calc(100% - 236px)}#an_{right:auto;left:2px;bottom:36px;font-size:24px}#mv{left:8px}#mv button{width:62px}#fu{width:134px}.tg{width:84px}.tg b{font-size:15px}}
 @media(max-height:480px){#wn{height:42px;font-size:21px}#tm{top:calc(var(--t) + 46px);font-size:30px}#wp button{width:88px;height:58px;font-size:14.5px}#mv button{width:62px;height:52px}#fu{width:134px;height:10px}#pw{width:24vw;left:calc(50% - 34px)}#pw u{height:24px}.tg{width:84px}.tg b{font-size:15px}#big{top:20%}}
@@ -78,7 +78,7 @@ h1{font-size:clamp(50px,min(8.6vw,17vh),122px);transform:rotate(-4deg);transform
 #gg{position:absolute;right:max(76px,calc(env(safe-area-inset-right) + 76px));top:var(--t);background:var(--sun);border:3px solid var(--ink);border-radius:13px;padding:4px 12px;font-size:18px;white-space:nowrap}#gt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:7px 16px;font-size:18px;opacity:0;white-space:nowrap}#gt.on{animation:gto 5s .8s both}@keyframes gto{0%{opacity:0}6%,88%{opacity:1}100%{opacity:0}}
 @media(max-width:620px){#gg{right:auto;left:50%;transform:translateX(-50%);top:calc(var(--t) + 104px);font-size:16px}#gt{bottom:30%;font-size:16px}}
 #go{white-space:nowrap}.tl-w #go{font-size:clamp(22px,2.7vw,32px)}
-@media(max-aspect-ratio:21/20){.tl-w #go{font-size:min(38px,8.6vw)}#pl{grid-template-columns:none!important;grid-template-rows:repeat(2,64px);grid-auto-flow:column;grid-auto-columns:74px;justify-content:start;overflow-x:auto;scrollbar-width:none}#pl button{aspect-ratio:auto}}
+@media(max-aspect-ratio:21/20){.tl-w #go{font-size:min(38px,8.6vw)}#pl{grid-template-columns:none!important;grid-template-rows:70px;grid-auto-flow:column;grid-auto-columns:74px;justify-content:start;overflow-x:auto;scrollbar-width:none}#pl button{aspect-ratio:auto}}
 @media(min-height:621px) and (min-aspect-ratio:21/20){#pl{grid-template-columns:repeat(10,minmax(0,76px))!important}}
 @media(max-height:620px) and (min-aspect-ratio:21/20){#pl{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:62px;overflow-x:auto;scrollbar-width:none}}
 </style>
@@ -92,12 +92,12 @@ h1{font-size:clamp(50px,min(8.6vw,17vh),122px);transform:rotate(-4deg);transform
 <section class="pan dim" id="opts" hidden><div class="box"><h2>설정</h2><div class="how"><label for="vm">음악</label><input type="range" id="vm" min="0" max="100"><label for="vs_">효과음</label><input type="range" id="vs_" min="0" max="100"><label for="ql">그래픽</label><select id="ql"><option value="auto">자동 (느리면 낮춤)</option><option value="0">높음</option><option value="1">보통</option><option value="2">가벼움</option></select><label for="cC">화면 흔들림 끄기</label><input type="checkbox" id="cC"><label for="fC">속도 표시</label><input type="checkbox" id="fC"></div><div class="col"><button class="go" id="oX">닫기</button></div></div></section>
 <div id="fps" hidden></div><div id="wipe"></div><div id="load"><div><span id="loadT">대포에 화약 넣는 중</span><i></i></div></div>
 <script>addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')));addEventListener('error',()=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
-<script src="../lib/visit.js?v=w2" data-page="/daepo" data-name="대포"></script>
+<script src="../lib/visit.js?v=w3" data-page="/daepo" data-name="대포"></script>
 <script src="../lib/rank.js"></script>
-<script src="../lib/tale.js?v=w2"></script>
-<script src="../lib/ctl.js?v=u2"></script>
-<script src="../lib/ui.js?v=w2"></script>
-<script src="../lib/fun.js?v=w2"></script>
-<script type="module" src="js/game.js?v=w2"></script>
+<script src="../lib/tale.js?v=w3"></script>
+<script src="../lib/ctl.js?v=w3"></script>
+<script src="../lib/ui.js?v=w3"></script>
+<script src="../lib/fun.js?v=w3"></script>
+<script type="module" src="js/game.js?v=w3"></script>
 </body>
 </html>

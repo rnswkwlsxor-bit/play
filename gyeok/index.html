@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script src="../lib/turn.js?v=w1" data-ask="1"></script>
+<script src="../lib/turn.js?v=w3" data-ask="1"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
 :root{--ink:#1b1f4d;--w:#fff;--red:#ff4f6d;--sun:#ffd23f;--aq:#3fa9f5;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom));--d:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color-scheme:light}
@@ -56,7 +56,7 @@ button{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink)
 #ohT{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:7px 16px;opacity:0;pointer-events:none;font-size:18px;text-align:center;width:max-content;max-width:92vw}#ohT.on{animation:oh 6s both}@keyframes oh{0%{opacity:0}5%,90%{opacity:1}100%{opacity:0}}
 #big{position:fixed;left:0;right:0;top:30%;text-align:center;font:clamp(64px,14vw,170px)/1 var(--d);--s:20px;opacity:0;pointer-events:none;word-break:keep-all}#big.on{animation:bg 1.25s both}@keyframes bg{0%{opacity:0;transform:scale(2.6) rotate(-8deg)}12%{opacity:1;transform:scale(.92)}20%,78%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.25)}}
 #pops{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pop{position:absolute;font:32px/1 var(--d);--s:8px;white-space:nowrap;opacity:0;translate:-50% -50%}.pop.on{animation:pp .8s both}@keyframes pp{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.25)}35%{transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
-#fl{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff}#fl.on{animation:fl .6s ease-out}@keyframes fl{0%{opacity:.95}}
+#fl{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff}#fl.on{animation:fl .6s ease-out}@keyframes fl{0%{opacity:.38}}
 @media(max-width:620px){.br img{width:44px;height:44px;border-width:3px}.br{grid-template-columns:44px minmax(0,1fr);gap:0 5px;top:calc(var(--t) + 54px);width:calc(50% - 40px)}.b0{left:8px}.b1{right:8px;grid-template-columns:minmax(0,1fr) 44px}.hp{height:20px;border-width:3px}.nr b{font-size:15px}.wn i{width:12px;height:12px;border-width:2px}#tm{top:calc(var(--t) + 52px);font-size:40px;--s:8px}.sn{top:calc(var(--t) + 126px);font-size:19px}#ohT{bottom:22%}}
 @media(max-height:480px){.br img{width:50px;height:50px}.br{grid-template-columns:50px minmax(0,1fr)}.b1{grid-template-columns:minmax(0,1fr) 50px}.hp{height:21px}#tm{font-size:46px}.sn{top:calc(var(--t) + 74px);font-size:19px}.nr{height:19px}.nr b{font-size:16px}#big{top:26%;font-size:88px}#pads{scale:.88;transform-origin:100% 100%}}
 </style>
@@ -80,7 +80,7 @@ h1{font-size:clamp(50px,min(8.6vw,17vh),122px);transform:rotate(-4deg);transform
 #gg{position:absolute;left:50%;top:calc(var(--t) + 66px);transform:translateX(-50%);background:var(--sun);border:3px solid var(--ink);border-radius:13px;padding:2px 12px;font-size:18px;white-space:nowrap}#gg b{font-weight:400;color:#d81f45}@media(max-height:480px){#gg{top:calc(var(--t) + 52px);font-size:16px}}@media(max-width:620px){#gg{top:calc(var(--t) + 100px);font-size:16px}}
 .bb{position:absolute;translate:-50% -100%;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:5px 13px;font-size:20px;line-height:1.2;white-space:nowrap;opacity:0}.bb::after{content:"";position:absolute;left:50%;bottom:-10px;width:14px;height:14px;background:#fff;border:solid var(--ink);border-width:0 3px 3px 0;transform:translateX(-50%) rotate(45deg)}.bb.on{animation:bbo 1.9s both}@keyframes bbo{0%{opacity:0;transform:scale(.3)}9%{opacity:1;transform:scale(1.12)}16%,88%{opacity:1;transform:none}100%{opacity:0}}
 @media(max-width:620px),(max-height:480px){.bb{font-size:16px;padding:3px 10px}}
-@media(max-aspect-ratio:21/20){#pl{grid-template-columns:none;grid-template-rows:repeat(2,64px);grid-auto-flow:column;grid-auto-columns:74px;justify-content:start;overflow-x:auto;scrollbar-width:none}#pl button{aspect-ratio:auto}}
+@media(max-aspect-ratio:21/20){#pl{grid-template-columns:none;grid-template-rows:70px;grid-auto-flow:column;grid-auto-columns:74px;justify-content:start;overflow-x:auto;scrollbar-width:none}#pl button{aspect-ratio:auto}}
 @media(max-height:620px) and (min-aspect-ratio:21/20){#pl{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:64px;overflow-x:auto;scrollbar-width:none}}
 </style>
 <main class="pan" id="title"><h1 class="st">동물<span class="st">격투왕</span></h1><div class="top"><button class="oth" onclick="location.href='../'+location.search">다른 게임</button><button id="hB" aria-label="하는 법">?</button><button id="oB" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button><button id="fsB" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -93,12 +93,12 @@ h1{font-size:clamp(50px,min(8.6vw,17vh),122px);transform:rotate(-4deg);transform
 <section class="pan dim" id="opts" hidden><div class="box"><h2>설정</h2><div class="how"><label for="vm">음악</label><input type="range" id="vm" min="0" max="100"><label for="vs_">효과음</label><input type="range" id="vs_" min="0" max="100"><label for="ql">그래픽</label><select id="ql"><option value="auto">자동 (느리면 낮춤)</option><option value="0">높음</option><option value="1">보통</option><option value="2">가벼움</option></select><label for="cC">화면 흔들림 끄기</label><input type="checkbox" id="cC"><label for="fC">속도 표시</label><input type="checkbox" id="fC"></div><div class="col"><button class="go" id="oX">닫기</button></div></div></section>
 <div id="fps" hidden></div><div id="wipe"></div><div id="load"><div><span id="loadT">선수들이 몸 푸는 중</span><i></i></div></div>
 <script>addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')));addEventListener('error',()=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
-<script src="../lib/visit.js?v=w2" data-page="/gyeok" data-name="격투"></script>
+<script src="../lib/visit.js?v=w3" data-page="/gyeok" data-name="격투"></script>
 <script src="../lib/rank.js"></script>
-<script src="../lib/tale.js?v=w2"></script>
-<script src="../lib/ctl.js?v=u2"></script>
-<script src="../lib/ui.js?v=w2"></script>
-<script src="../lib/fun.js?v=w2"></script>
-<script type="module" src="js/game.js?v=w2"></script>
+<script src="../lib/tale.js?v=w3"></script>
+<script src="../lib/ctl.js?v=w3"></script>
+<script src="../lib/ui.js?v=w3"></script>
+<script src="../lib/fun.js?v=w3"></script>
+<script type="module" src="js/game.js?v=w3"></script>
 </body>
 </html>

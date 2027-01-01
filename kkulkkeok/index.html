@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<script src="../lib/turn.js?v=w1"></script>
+<script src="../lib/turn.js?v=w3"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Yeon+Sung&display=swap">
 <style>
 :root{--ink:#24102f;--paper:#fff0cf;--hot:#ff6b35;--jade:#35d6b5;--gold:#ffc93c;--night:#2a1238;color-scheme:dark}
@@ -36,7 +36,7 @@ button:hover{background:#fff}button:active{transform:translateY(4px);box-shadow:
 .dim{background:#1d0b2acc}.box{margin:auto;width:min(560px,100%);text-align:center}.box h2{font-size:clamp(38px,7vw,54px);margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}}
 #oS{white-space:pre-line}</style>
-<script type="importmap">{"imports":{"three":"../lib/three/three.module.min.js","three/addons/":"../lib/three/addons/","./js/art.js":"./js/art.js?v=s7","./js/audio.js":"./js/audio.js?v=s7","./js/barks.js":"./js/barks.js?v=s7","./js/bosses.js":"./js/bosses.js?v=s7","./js/data.js":"./js/data.js?v=s7","./js/disaster.js":"./js/disaster.js?v=s7","./js/endless.js":"./js/endless.js?v=s7","./js/engine.js":"./js/engine.js?v=s7","./js/fuse.js":"./js/fuse.js?v=s7","./js/game.js":"./js/game.js?v=s7","./js/guide.js":"./js/guide.js?v=s7","./js/hazards.js":"./js/hazards.js?v=s7","./js/hero.js":"./js/hero.js?v=s7","./js/maps.js":"./js/maps.js?v=s7","./js/models.js":"./js/models.js?v=s7","./js/story.js":"./js/story.js?v=s7","./js/tale.js":"./js/tale.js?v=s7","./js/tools.js":"./js/tools.js?v=s7"}}</script>
+<script type="importmap">{"imports":{"three":"../lib/three/three.module.min.js","three/addons/":"../lib/three/addons/","./js/art.js":"./js/art.js?v=s8","./js/audio.js":"./js/audio.js?v=s8","./js/barks.js":"./js/barks.js?v=s8","./js/bosses.js":"./js/bosses.js?v=s8","./js/data.js":"./js/data.js?v=s8","./js/disaster.js":"./js/disaster.js?v=s8","./js/endless.js":"./js/endless.js?v=s8","./js/engine.js":"./js/engine.js?v=s8","./js/fuse.js":"./js/fuse.js?v=s8","./js/game.js":"./js/game.js?v=s8","./js/guide.js":"./js/guide.js?v=s8","./js/hazards.js":"./js/hazards.js?v=s8","./js/hero.js":"./js/hero.js?v=s8","./js/maps.js":"./js/maps.js?v=s8","./js/models.js":"./js/models.js?v=s8","./js/story.js":"./js/story.js?v=s8","./js/tale.js":"./js/tale.js?v=s8","./js/tools.js":"./js/tools.js?v=s8"}}</script>
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="txt"></canvas>
@@ -166,11 +166,11 @@ h1 .nm{font-size:.6em;line-height:1.1;white-space:nowrap}h1 .nm b{font-weight:40
 <section class="pan dim" id="opts" hidden><div class="box sheet"><h2>설정</h2><div class="set"><label for="vm">음악</label><input type="range" id="vm" min="0" max="100"><label for="vs">효과음</label><input type="range" id="vs" min="0" max="100"><label for="shk">화면 흔들림</label><input type="checkbox" id="shk"><label for="ql">그래픽</label><select id="ql"><option value="auto">자동 (느리면 낮춤)</option><option value="0">높음</option><option value="1">보통</option><option value="2">가벼움</option></select><label for="fpsC">속도 표시</label><input type="checkbox" id="fpsC"></div><button class="go bk" id="oBk">닫기</button></div></section>
 <div id="fps" hidden></div><div id="wipe"></div><div id="load"><div id="loadT">도깨비를 깨우는 중…</div></div>
 <script>addEventListener('error',e=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
-<script src="../lib/visit.js?v=w2" data-page="/kkulkkeok" data-name="꿀꺽도깨비"></script>
+<script src="../lib/visit.js?v=w3" data-page="/kkulkkeok" data-name="꿀꺽도깨비"></script>
 <script src="../lib/rank.js"></script>
-<script src="../lib/ctl.js?v=u2"></script>
-<script src="../lib/ui.js?v=w2"></script>
-<script src="../lib/fun.js?v=w2"></script>
-<script type="module" src="./js/game.js?v=w2"></script>
+<script src="../lib/ctl.js?v=w3"></script>
+<script src="../lib/ui.js?v=w3"></script>
+<script src="../lib/fun.js?v=w3"></script>
+<script type="module" src="./js/game.js?v=w3"></script>
 </body>
 </html>
