@@ -8,7 +8,7 @@ import { WHO, CHAP, FAIL } from './story.js';
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, wrap = a => ((a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, num = n => Math.round(n).toLocaleString(), ease = t => t * t * (3 - 2 * t);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('kkwaek.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('kkwaek.' + k, JSON.stringify(v)); } catch { } } };
-const opt = Object.assign({ m: .5, s: .85, q: 'auto', dk: 'easy', me: 0, duo: false, fps: false, calm: false, st: 4 }, store.get('opt', {})), saveOpt = () => store.set('opt', opt), sv = Object.assign({ candy: 0, own: [0], open: 0, best: {}, clear: {}, runs: 0, sent: 0 }, store.get('save', {})), save = () => store.set('save', sv);
+const opt = Object.assign({ m: .5, s: .85, q: 'auto', dk: 'easy', me: 0, duo: false, fps: false, calm: false, st: 4 }, store.get('opt', {})), saveOpt = () => store.set('opt', opt), mob1 = window.__mob && (opt.duo = false), sv = Object.assign({ candy: 0, own: [0], open: 0, best: {}, clear: {}, runs: 0, sent: 0 }, store.get('save', {})), save = () => store.set('save', sv);
 const DIFF = { kid: { n: '아이용', need: 24, cap: 7, v: .62, hp: 9, boss: 85, dmg: 0, rate: .2, sc: .5 }, easy: { n: '쉽게', need: 30, cap: 9, v: .82, hp: 7, boss: 130, dmg: 1, rate: .23, sc: .7 }, normal: { n: '보통', need: 45, cap: 15, v: 1.08, hp: 5, boss: 220, dmg: 1, rate: .26, sc: 1 }, hot: { n: '어렵게', need: 60, cap: 22, v: 1.35, hp: 4, boss: 360, dmg: 1, rate: .27, sc: 1.6 } }, KID = () => opt.dk === 'kid';
 // c: 깃털, 목도리, 배
 const DUCKS = [

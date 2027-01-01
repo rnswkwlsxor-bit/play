@@ -34,7 +34,7 @@ void main(){
 }`;
 const FRAG = `
 precision highp float;
-uniform float uT; varying vec2 vU; varying vec4 vC; varying vec2 vS;
+uniform float uT,uD; varying vec2 vU; varying vec4 vC; varying vec2 vS;
 float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+1.),f.x),f.y);}
 void main(){
@@ -73,7 +73,12 @@ void main(){
   else if(k==23){ vec2 q=abs(vU)-vec2(.5,.52); float e=length(max(q,0.))+min(max(q.x,q.y),0.)-.24; if(vU.y>.1)e=min(e,length(vec2(abs(vU.x)-.38,vU.y-.45))-.42); a=smoothstep(.04,.0,e); c=mix(vec3(.62,.26,.06),vec3(1.,.72,.34),smoothstep(-.06,-.16,e)); c*=.86+.2*N(vU*6.); }
   else if(k==24){ float e=1.; for(int i=0;i<4;i++){float w=float(i)*1.57+.4;e=min(e,length(vU-vec2(cos(w),sin(w))*.36)-.4);} a=smoothstep(.04,.0,e); c=mix(vec3(.8,.5,.15),vec3(1.1,1.05,.92),smoothstep(-.02,-.2,e)); c=mix(c,vec3(1.,.7,.2),smoothstep(.2,.05,d)); }
   a*=vC.a; if(a<.004)discard;
+#ifdef GLOW
+  // 빛을 그냥 더하지 않고 색을 지키며 겹친다. 아무리 쌓여도 하얗게 타지 않는다
+  float m=max(c.r,max(c.g,c.b)); c*=min(1.,1.3/max(m,.001)); a=min(a,1.)*uD; gl_FragColor=vec4(c*a,a*.62);
+#else
   gl_FragColor=vec4(c,min(a,1.));
+#endif
 }`;
 
 export class Sprites {
@@ -84,7 +89,7 @@ export class Sprites {
     this.at = [['aPos', this.p], ['aSize', this.s], ['aCol', this.c]].map(([n, a]) => {
       const b = new THREE.InstancedBufferAttribute(a, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b;
     });
-    this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, depthTest: depth, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, defines: flat ? { FLAT: 1 } : bias ? { BIAS: bias.toFixed(1) } : {} });
+    this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uT: { value: 0 }, uD: { value: 1 } }, transparent: true, depthWrite: false, depthTest: depth, side: THREE.DoubleSide, blending: add ? THREE.CustomBlending : THREE.NormalBlending, blendSrc: add ? THREE.OneFactor : THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, defines: { ...(flat ? { FLAT: 1 } : bias ? { BIAS: bias.toFixed(1) } : {}), ...(add ? { GLOW: 1 } : {}) } });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
     this.g = g; this.max = max; this.n = 0; scene.add(this.mesh);
   }
@@ -114,15 +119,17 @@ export class Particles {
   sparks(x, y, z, n, spd, [r, g, b], size = .3, dir = null, spread = 6.28, up = 1) { n = Math.ceil(n * this.k); for (let i = 0; i < n; i++) { const a = dir === null ? rnd(6.28) : dir + rnd(-spread / 2, spread / 2), v = spd * rnd(.35, 1.15); this.emit(x, y, z, Math.cos(a) * v, rnd(.1, 1) * spd * .6 * up, Math.sin(a) * v, rnd(.25, .6), size * rnd(.6, 1.2), r, g, b, 17, 16, 1.6); } }
   smoke(x, y, z, n, spd, size, [r, g, b], life = 1) { n = Math.ceil(n * this.k); for (let i = 0; i < n; i++) { const a = rnd(6.28), v = spd * rnd(.2, 1); this.emit(x + Math.cos(a) * .3, y, z + Math.sin(a) * .3, Math.cos(a) * v, rnd(.4, 1.6), Math.sin(a) * v, life * rnd(.6, 1.1), size * rnd(.6, 1), r, g, b, 18, -.6, 2.4, size * 1.1); } }
   update(dt, spr, flat, smk) {
-    const A = this.a;
+    const A = this.a; let E = 0; for (let i = spr.n * 4 - 4; i >= 0; i -= 4) E += Math.min(30, spr.s[i] * spr.s[i + 1]) * Math.min(1, spr.c[i + 3]) * .6;
     for (let i = A.length - 1; i >= 0; i--) {
       const o = A[i]; o.t -= dt;
       if (o.t <= 0) { A[i] = A[A.length - 1]; A.pop(); this.free.push(o); continue; }
       const k = Math.max(0, 1 - o.d * dt); o.vx *= k; o.vz *= k; o.vy = o.vy * k - o.gr * dt;
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < .05) { o.y = .05; o.vy *= -.35; }
-      const f = o.t / o.l, s = (o.s + o.w * (1 - f)) * (o.w ? 1 : Math.sqrt(f));
+      const f = o.t / o.l, s = (o.s + o.w * (1 - f)) * (o.w ? 1 : Math.sqrt(f)); if (o.k !== 17 && o.k !== 18 && o.k !== S.RING) E += Math.min(30, s * s) * f;
       if (o.k === 17) { const sx = o.vx, sy = o.vy * .6 - o.vz * .8, v = Math.hypot(sx, sy), L = o.s * (.7 + v * .13); spr.add(o.x, o.y, o.z, L, o.s * .3, Math.atan2(sy, sx), 17, o.r, o.g, o.b, Math.min(1, f * 1.6)); } else if (o.k === 18) smk.add(o.x, o.y, o.z, s, s, 0, 18, o.r, o.g, o.b, f * .55 * Math.min(1, (1 - f) * 6), o.a); else if (o.k === 21) spr.add(o.x, o.y, o.z, s, s, 0, 21, o.r, o.g, o.b, 1, 1 - f); else if (o.k === 22) spr.add(o.x, o.y, o.z, o.s * (.3 + .7 * f), 5, 0, 22, o.r, o.g, o.b, f); else if (o.k === S.RING) flat.add(o.x, .12, o.z, s, s, 0, o.k, o.r, o.g, o.b, f); else spr.add(o.x, o.y, o.z, s, s, o.a, o.k, o.r, o.g, o.b, o.w ? f : Math.min(1, f * 2));
     }
+    // 큰 빛이 많이 겹칠수록 하나하나를 옅게 해서 탄과 물건이 보이게 한다
+    const D = spr.m.uniforms.uD, w = Math.max(.3, 1 / (1 + Math.max(0, E - 10) / 45)); D.value += (w - D.value) * Math.min(1, dt * 12);
   }
 }
 
@@ -239,7 +246,7 @@ export class World {
       void main(){vec2 p=v*.09;float n=N(p+t*.05)*.5+N(p*2.1-t*.04)*.3+N(p*4.3+t*.03)*.2;vec3 o=mix(a,b,smoothstep(.3,.72,n));o=mix(o,h,smoothstep(40.,170.,length(v)));gl_FragColor=vec4(o,1.);}` }));
     this.sea.rotation.x = -Math.PI / 2; this.sea.position.y = -9; sc.add(this.sea);
     this.decal = new Sprites(sc, 700, { flat: true, order: 1 }); this.decal.m.polygonOffset = true; this.decal.m.polygonOffsetFactor = -4;
-    this.bul = new Sprites(sc, 900, { order: 5 }); this.add = new Sprites(sc, 1800, { add: true, order: 6, bias: 1.8 });
+    this.bul = new Sprites(sc, 900, { order: 8 }); this.add = new Sprites(sc, 1800, { add: true, order: 6, bias: 1.8 });
     this.smk = new Sprites(sc, 260, { order: 4, bias: 1.8 }); this.fl = { i: 0, x: 0, z: 0, c: [1, 1, 1] }; this.sh = []; this.scr = [];
     this.mist = Array.from({ length: 16 }, (_, i) => ({ a: i / 16 * 6.28 + rnd(.3), r: rnd(12.8, 16.5), s: rnd(2.6, 4.6), v: rnd(-.05, .05) }));
     this.fx = new Particles(1500);
@@ -264,7 +271,7 @@ export class World {
     if (!this.comp || this.sm !== sm) {
       this.bloom?.dispose(); this.comp?.dispose(); this.sm = sm;
       const c = this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: sm })); c.setPixelRatio(1);
-      c.addPass(new RenderPass(this.scene, this.cam)); const b = this.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .42, .55, .95), o = b.setSize; b.setSize = (x, y) => { const k = this.q > 1 ? 4 : 2; o.call(b, x / k, y / k); }; c.addPass(b);
+      c.addPass(new RenderPass(this.scene, this.cam)); const b = this.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .3, .5, 1), o = b.setSize; b.setSize = (x, y) => { const k = this.q > 1 ? 4 : 2; o.call(b, x / k, y / k); }; c.addPass(b);
       const L = this.lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, asp: { value: 1 }, w: { value: [0, 1, 2].map(() => new THREE.Vector4()) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform sampler2D tDiffuse;uniform float asp;uniform vec4 w[3];varying vec2 u;void main(){vec2 p=u;float ca=0.;for(int i=0;i<3;i++)if(w[i].w>0.){vec2 d=(u-w[i].xy)*vec2(asp,1.15);float l=length(d),r=w[i].z*.75,b=exp(-pow((l-r)*13.,2.))*w[i].w;b*=smoothstep(.05,.2,r);p-=normalize(d+1e-4)*b*.024/vec2(asp,1.);ca+=b;}
         vec3 c=texture2D(tDiffuse,p).rgb;if(ca>.02){vec2 o=(u-.5)*.012*ca;c.r=texture2D(tDiffuse,p+o).r;c.b=texture2D(tDiffuse,p-o).b;}float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.1);c*=mix(vec3(.93,.92,1.06),vec3(1.05,1.01,.96),smoothstep(0.,.7,g));vec2 q=u-.5;c*=1.-dot(q,q)*.75;gl_FragColor=vec4(c,1.);}` }); c.addPass(L); c.addPass(new OutputPass());
     }
@@ -275,7 +282,7 @@ export class World {
   // 맵이 많으니 최근에 쓴 것만 기억해 메모리를 아낀다
   trim() { while (this.use.length > 5) { const k = this.use.pop(), g = this.cache[k]; if (!g || g === this.cur) continue; g.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); this.cache[k] = null; } }
   prepare(i) { if (this.cache[i]) return; this.use.splice(1, 0, i); const g = this.cache[i] = buildSeason(i), c = this.cur; this.scene.remove(c); this.warm([g]); this.scene.add(c); this.r.shadowMap.needsUpdate = true; this.comp.render(0); }
-  flash(x, z, c, i = 40) { const f = this.fl; if (f.i > i) return; f.i = i; f.x = x; f.z = z; f.c = c.map(v => Math.min(1, v)); }
+  flash(x, z, c, i = 40) { const f = this.fl; i = Math.min(i, 26); if (f.i > i) return; f.i = i; f.x = x; f.z = z; f.c = c.map(v => Math.min(1, v)); }
   shock(x, z, s = 1) { if (this.sh.length < 3) this.sh.push({ x, z, s, t: 0 }); }
   scorch(x, z, r) { this.scr.push({ x, z, r, t: 5 }); if (this.scr.length > 14) this.scr.shift(); }
   project(x, y, z) { const v = this.v.set(x, y, z).project(this.cam); return [(v.x * .5 + .5) * this.w, (-v.y * .5 + .5) * this.h, v.z]; }

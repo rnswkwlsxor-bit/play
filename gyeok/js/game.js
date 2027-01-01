@@ -9,7 +9,7 @@ import { tool } from '../../kkulkkeok/js/models.js';
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, num = n => Math.round(n).toLocaleString();
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('gyeok.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('gyeok.' + k, JSON.stringify(v)); } catch { } } };
-const opt = Object.assign({ m: .45, s: .9, q: 'auto', dk: 'easy', me: [1, 0], mode: 'cup', hand: 2, st: 0, fps: false, calm: false }, store.get('opt', {})), saveOpt = () => store.set('opt', opt), sv = Object.assign({ win: {}, best: 0, dragon: 0, runs: 0 }, store.get('save', {})), save = () => store.set('save', sv);
+const opt = Object.assign({ m: .45, s: .9, q: 'auto', dk: 'easy', me: [1, 0], mode: 'cup', hand: 2, st: 0, fps: false, calm: false }, store.get('opt', {})), saveOpt = () => store.set('opt', opt), mob1 = window.__mob && /duo|coop/.test(opt.mode) && (opt.mode = 'cup'), sv = Object.assign({ win: {}, best: 0, dragon: 0, runs: 0 }, store.get('save', {})), save = () => store.set('save', sv);
 // ai: 생각하는 간격, 막는 확률, 콤보 확률 / dmg: 상대가 주는 피해
 const DIFF = { kid: { n: '아이용', re: .8, gd: .04, cb: .15, agg: .28, dmg: .4, hp: .72 }, easy: { n: '쉽게', re: .45, gd: .16, cb: .35, agg: .5, dmg: .65, hp: .9 }, normal: { n: '보통', re: .25, gd: .4, cb: .65, agg: .72, dmg: .95, hp: 1 }, hot: { n: '어렵게', re: .13, gd: .66, cb: .9, agg: .9, dmg: 1.15, hp: 1.1 } }, KID = () => opt.dk === 'kid';
 // p 힘, v 빠르기, h 체력. sp 필살기, el 효과 색

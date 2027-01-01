@@ -9,7 +9,7 @@ import { CHAP, WHO, FAIL, BARK, OUCH, MISS } from './story.js';
 
 const $ = i => document.getElementById(i), TAU = Math.PI * 2, RD = Math.PI / 180, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, hyp = Math.hypot, hex = c => '#' + c.toString(16).padStart(6, '0');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('daepo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('daepo.' + k, JSON.stringify(v)); } catch { } } };
-const opt = Object.assign({ m: .4, s: .9, q: 'auto', dk: 'easy', me: [0, 1], mode: 'cup', st: 0, fps: false, calm: false }, store.get('opt', {})), saveOpt = () => store.set('opt', opt), sv = Object.assign({ win: {}, runs: 0 }, store.get('save', {})), save = () => store.set('save', sv);
+const opt = Object.assign({ m: .4, s: .9, q: 'auto', dk: 'easy', me: [0, 1], mode: 'cup', st: 0, fps: false, calm: false }, store.get('opt', {})), saveOpt = () => store.set('opt', opt), mob1 = window.__mob && /duo|coop/.test(opt.mode) && (opt.mode = 'cup'), sv = Object.assign({ win: {}, runs: 0 }, store.get('save', {})), save = () => store.set('save', sv);
 // er 상대가 빗나가는 정도, wd 바람, pv 미리보기 길이, dm 상대가 주는 피해
 const DIFF = { kid: { n: '아이용', er: 5.5, wd: 0, pv: 1, dm: .5, hp: .7 }, easy: { n: '쉽게', er: 3.4, wd: 3, pv: .62, dm: .8, hp: .9 }, normal: { n: '보통', er: 1.9, wd: 6, pv: .3, dm: 1, hp: 1 }, hot: { n: '어렵게', er: .8, wd: 9, pv: .12, dm: 1.1, hp: 1.1 } }, KID = () => opt.dk === 'kid', two = () => opt.mode === 'duo', coop = () => opt.mode === 'coop';
 // 무기: k 종류, r 폭발 크기, d 피해, c 개수, s 벌어짐
