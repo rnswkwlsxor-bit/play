@@ -98,11 +98,12 @@ h1{font-size:clamp(50px,min(8.6vw,17vh),122px);transform:rotate(-4deg);transform
 <section class="pan dim" id="opts" hidden><div class="box"><h2>설정</h2><div class="how"><label for="vm">음악</label><input type="range" id="vm" min="0" max="100"><label for="vs_">효과음</label><input type="range" id="vs_" min="0" max="100"><label for="ql">그래픽</label><select id="ql"><option value="auto">자동 (느리면 낮춤)</option><option value="0">높음</option><option value="1">보통</option><option value="2">가벼움</option></select><label for="cC">화면 흔들림 끄기</label><input type="checkbox" id="cC"><label for="fC">속도 표시</label><input type="checkbox" id="fC"></div><div class="col"><button class="go" id="oX">닫기</button></div></div></section>
 <div id="fps" hidden></div><div id="wipe"></div><div id="load"><div><span id="loadT">선수들이 축구화 신는 중</span><i></i></div></div>
 <script>addEventListener('unhandledrejection',()=>dispatchEvent(new Event('error')));addEventListener('error',()=>{const l=document.getElementById('loadT');if(l)l.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'},true)</script>
-<script src="../lib/visit.js" data-page="/chukgu" data-name="축구"></script>
+<script src="../lib/visit.js?v=w2" data-page="/chukgu" data-name="축구"></script>
 <script src="../lib/rank.js"></script>
-<script src="../lib/tale.js?v=t1"></script>
+<script src="../lib/tale.js?v=w2"></script>
 <script src="../lib/ctl.js?v=u2"></script>
-<script src="../lib/ui.js?v=u2"></script>
-<script type="module" src="js/game.js?v=w1"></script>
+<script src="../lib/ui.js?v=w2"></script>
+<script src="../lib/fun.js?v=w2"></script>
+<script type="module" src="js/game.js?v=w2"></script>
 </body>
 </html>

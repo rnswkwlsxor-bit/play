@@ -4,6 +4,7 @@ import { G as geo, part, bake } from './kit.js';
 import { B, Sprites, Particles, S } from './fx.js';
 import { LIT, KMB } from './models.js';
 import { geo as mdl } from '../../core/mesh.js';
+import { Gfx } from '../../core/gfx.js';
 import { envTex } from '../../core/field.js';
 import { signs } from '../../core/town.js';
 import { PLACES, BUILD3 } from './places.js';
@@ -49,10 +50,10 @@ export class World {
   }
   warm() { SKY.forEach((_, i) => this.set(i)); }
   quality(q) { this.q = q; this.far = [290, 270, 240, 200, 165][q]; this.scene.fog.far = this.far; this.scene.fog.near = this.far * .32; this.floor.material.uniforms.fr.value = this.far; this.resize(); }
-  resize() { const w = innerWidth, h = innerHeight, q = this.q, pr = Math.min(devicePixelRatio || 1, [2, 1.5, 1.2, .9, .66][q], Math.sqrt([4e6, 2.3e6, 1.5e6, 9e5, 5e5][q] / (w * h))); this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; }
+  resize() { const w = innerWidth, h = innerHeight, q = this.q, pr = Math.min(devicePixelRatio || 1, [2, 1.5, 1.2, .9, .66][q], Math.sqrt([4e6, 2.3e6, 1.5e6, 9e5, 5e5][q] / (w * h))); this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; if (!this.gfx) { this.gfx = new Gfx(this.r, this.scene, this.cam); this.gfx.bloom(.26, .5, 1); } this.gfx.size(w, h, pr, q < 2 && !this.soft || !!this.force); }
   draw(dt, kick = 0) {
     this.time += dt; const t = this.time, d = this.d, base = Math.floor(d / LEN); this.slots.forEach((g, k) => { const n = base + k - 0, v = ((n % VAR) + VAR) % VAR; if (g.userData.n !== n || g.userData.b !== this.bio) { g.clear(); const src = this.set(this.bio)[v]; for (const m of src.children) { const c = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, m.material, m.count) : new THREE.Mesh(m.geometry, m.material); if (m.isInstancedMesh) c.instanceMatrix = m.instanceMatrix; c.frustumCulled = false; g.add(c); } if (n & 1 && this.bio < 5) g.scale.x = -1; else g.scale.x = 1; g.userData.n = n; g.userData.b = this.bio; } g.position.z = d - n * LEN + 14; g.visible = (n * LEN - d) < this.far + 20; });
-    const f = this.floor.material.uniforms; f.d.value = d; f.t.value = t; this.sky.material.uniforms.t.value = t; B.value.lerp(this.bend, Math.min(1, dt * .8)); this.fx.update(dt, this.nor, this.add); this.nor.flush(t); this.add.flush(t); const c = this.cam, as = this.w / this.h; c.fov = (as < .75 ? 78 : as < 1.1 ? 70 : as > 2 ? 52 : 58) + kick; c.updateProjectionMatrix(); this.sky.position.copy(c.position); this.r.info.reset(); this.r.render(this.scene, c);
+    const f = this.floor.material.uniforms; f.d.value = d; f.t.value = t; this.sky.material.uniforms.t.value = t; B.value.lerp(this.bend, Math.min(1, dt * .8)); this.fx.update(dt, this.nor, this.add); this.nor.flush(t); this.add.flush(t); const c = this.cam, as = this.w / this.h; c.fov = (as < .75 ? 78 : as < 1.1 ? 70 : as > 2 ? 52 : 58) + kick; c.updateProjectionMatrix(); this.sky.position.copy(c.position); this.r.info.reset(); if (this.gfx.on) { this.gfx.u('zoom', kick > 5 ? Math.min(.05, (kick - 5) * .004) : 0); this.gfx.render(); } else this.r.render(this.scene, c);
   }
 }
 export { S };

@@ -1,5 +1,6 @@
 // 물, 하늘, 코스, 섬, 스프라이트
 import * as THREE from 'three';
+import { Gfx } from '../../core/gfx.js';
 import { Field, look, envTex, UT } from '../../core/field.js';
 import { PLACES, decorate } from './places.js';
 import { G as geo, part, bake, cells } from './kit.js';
@@ -30,13 +31,16 @@ else if(k==5){a=smoothstep(.95,.7,d);c+=.5*smoothstep(.4,.0,length(vU-vec2(-.3,.
 else if(k==6){a=step(max(abs(vU.x),abs(vU.y)),1.)*(.55+.45*smoothstep(.8,.95,max(abs(vU.x),abs(vU.y))));}
 a*=vC.a;if(a<.004)discard;gl_FragColor=vec4(c,min(a,1.));
 #include <colorspace_fragment>
+#ifdef GLOW
+float m=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));gl_FragColor=vec4(gl_FragColor.rgb*min(1.,1.45/max(m,.001))*gl_FragColor.a,gl_FragColor.a*.5); // 겹쳐도 하얗게 타지 않게
+#endif
 }`;
 export class Sprites {
   constructor(scene, max, { flat, add, order = 0 }) {
     const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); g.index = p.index; g.setAttribute('position', p.attributes.position);
     this.p = new Float32Array(max * 4); this.s = new Float32Array(max * 4); this.c = new Float32Array(max * 4);
     this.at = [['aPos', this.p], ['aSize', this.s], ['aCol', this.c]].map(([n, a]) => { const b = new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; });
-    this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, defines: flat ? { FLAT: 1 } : {}, polygonOffset: !!flat, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+    this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.CustomBlending : THREE.NormalBlending, blendSrc: add ? THREE.OneFactor : THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, defines: { ...(flat ? { FLAT: 1 } : {}), ...(add ? { GLOW: 1 } : {}) }, polygonOffset: !!flat, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.g = g; this.max = max; this.n = 0; scene.add(this.mesh);
   }
   add(x, y, z, sx, sy, rot, k, r, g, b, a = 1, t = 0) { if (this.n >= this.max) return; const i = this.n++ * 4, { p, s, c } = this; p[i] = x; p[i + 1] = y; p[i + 2] = z; p[i + 3] = rot; s[i] = sx; s[i + 1] = sy; s[i + 2] = k; s[i + 3] = t; c[i] = r; c[i + 1] = g; c[i + 2] = b; c[i + 3] = a; }
@@ -229,9 +233,9 @@ export class World {
     this.scene.environment = c.env ||= envTex(this.r, d.sky, d.mid); this.scene.environmentIntensity = .5; c.g.userData.field.tick = 0; this.fresh = 2; this.scene.fog.color.copy(w.hz.value); this.key.color.set(d.light); this.key.intensity = d.li * .72; this.key.position.set(sd.x * -.4, 1, -sd.z).multiplyScalar(50); this.hemi.color.set(d.hemi[0]); this.hemi.groundColor.set(d.hemi[1]); this.hemi.intensity = d.hi * 1.05; return c.T;
   }
   quality(q) { this.q = q; this.far = [460, 370, 250, 195, 155][q]; this.scene.fog.far = this.far; this.scene.fog.near = Math.min(130, this.far * .4); this.resize(); }
-  resize() { const w = innerWidth, h = innerHeight, q = this.q, pr = Math.min(devicePixelRatio || 1, [2, 1.5, 1.2, .9, .66][q], Math.sqrt([4e6, 2.3e6, 1.5e6, 9e5, 5e5][q] / (w * h))); this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); }
+  resize() { const w = innerWidth, h = innerHeight, q = this.q, pr = Math.min(devicePixelRatio || 1, [2, 1.5, 1.2, .9, .66][q], Math.sqrt([4e6, 2.3e6, 1.5e6, 9e5, 5e5][q] / (w * h))); this.w = w; this.h = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); if (!this.gfx) { this.gfx = new Gfx(this.r, this.scene, this.cams[0]); this.gfx.bloom(.26, .5, 1); } this.gfx.size(w, h, pr, q < 2 && !this.soft || !!this.force); }
   draw(dt, views) {
     this.time += dt; const t = this.time; this.sky.material.uniforms.t.value = t; const u = this.water.material.uniforms; u.t.value = t; UT.value = t; for (const f of this.cur.g.userData.anim) f(t, this.cams[0].position); for (let i = 0; i < views; i++) look(this.cams[i], this.w, this.h, views); this.cur.g.userData.field.update(this.cams.slice(0, views), this.far, this.q, this.fresh-- > 0); const vol = this.cur.T.vol; if (vol && dt && Math.random() < .3) this.fx.emit(vol[0] + rnd(-6, 6), vol[1], vol[2] + rnd(-6, 6), rnd(-3, 3), rnd(6, 16), rnd(-3, 3), rnd(2, 4), rnd(1.2, 3), 1, rnd(.4, .8), .15, S.SOFT, 4, 0, true); this.fx.update(dt, this.nor, this.add); this.dec.flush(t); this.nor.flush(t); this.add.flush(t); this.r.info.reset(); const n = views, { w, h } = this; this.r.setScissorTest(n > 1);
-    for (let i = 0; i < n; i++) { const c = this.cams[i], H = n > 1 ? Math.floor(h / 2) : h, y = n > 1 ? (i ? 0 : h - H) : 0; if (n > 1) this.r.setScissor(0, y, w, H); this.r.setViewport(0, y, w, H); const as = w / H; c.aspect = as; this.cur.g.userData.focus(this.foc[i] || 0); c.fov = (as < .8 ? 76 : as > 2.4 ? 47 : 60) + (c.kick || 0); c.updateProjectionMatrix(); this.sky.position.copy(c.position); u.o.value.set(Math.round(c.position.x / 2) * 2, Math.round(c.position.z / 2) * 2); { const lim = this.far, q3 = this.q < 3 || hyp(this.cur.T.X[0] - c.position.x, this.cur.T.Z[0] - c.position.z) < 90; for (const [m, x, z, r] of this.cur.g.userData.cells) m.visible = hyp(x - c.position.x, z - c.position.z) - r < lim; this.cur.g.userData.crowd.visible = q3; } this.r.render(this.scene, c); }
+    for (let i = 0; i < n; i++) { const c = this.cams[i], H = n > 1 ? Math.floor(h / 2) : h, y = n > 1 ? (i ? 0 : h - H) : 0; if (n > 1) this.r.setScissor(0, y, w, H); this.r.setViewport(0, y, w, H); const as = w / H; c.aspect = as; this.cur.g.userData.focus(this.foc[i] || 0); c.fov = (as < .8 ? 76 : as > 2.4 ? 47 : 60) + (c.kick || 0); c.updateProjectionMatrix(); this.sky.position.copy(c.position); u.o.value.set(Math.round(c.position.x / 2) * 2, Math.round(c.position.z / 2) * 2); { const lim = this.far, q3 = this.q < 3 || hyp(this.cur.T.X[0] - c.position.x, this.cur.T.Z[0] - c.position.z) < 90; for (const [m, x, z, r] of this.cur.g.userData.cells) m.visible = hyp(x - c.position.x, z - c.position.z) - r < lim; this.cur.g.userData.crowd.visible = q3; } if (n === 1 && this.gfx.on) { this.gfx.c = c; this.gfx.k.passes[0].camera = c; this.gfx.u('zoom', c.kick > 3 ? Math.min(.05, (c.kick - 3) * .006) : 0); this.gfx.render(); } else this.r.render(this.scene, c); }
   }
 }

@@ -26,13 +26,16 @@ else if(k==5){a=smoothstep(.95,.7,d);c+=.5*smoothstep(.4,.0,length(vU-vec2(-.3,.
 else if(k==6){a=step(max(abs(vU.x),abs(vU.y)),1.)*(.55+.45*smoothstep(.8,.95,max(abs(vU.x),abs(vU.y))));}
 a*=vC.a;if(a<.004)discard;gl_FragColor=vec4(c,min(a,1.));
 #include <colorspace_fragment>
+#ifdef GLOW
+float m=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));gl_FragColor=vec4(gl_FragColor.rgb*min(1.,1.45/max(m,.001))*gl_FragColor.a,gl_FragColor.a*.5); // 겹쳐도 하얗게 타지 않게
+#endif
 }`;
 export class Sprites {
   constructor(scene, max, { flat, add, order = 0 }) {
     const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); g.index = p.index; g.setAttribute('position', p.attributes.position);
     this.p = new Float32Array(max * 4); this.s = new Float32Array(max * 4); this.c = new Float32Array(max * 4);
     this.at = [['aPos', this.p], ['aSize', this.s], ['aCol', this.c]].map(([n, a]) => { const b = new THREE.InstancedBufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; });
-    this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uT: { value: 0 }, uBend: B }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, defines: flat ? { FLAT: 1 } : {}, polygonOffset: !!flat, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+    this.m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uT: { value: 0 }, uBend: B }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.CustomBlending : THREE.NormalBlending, blendSrc: add ? THREE.OneFactor : THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, defines: { ...(flat ? { FLAT: 1 } : {}), ...(add ? { GLOW: 1 } : {}) }, polygonOffset: !!flat, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.g = g; this.max = max; this.n = 0; scene.add(this.mesh);
   }
   add(x, y, z, sx, sy, rot, k, r, g, b, a = 1, t = 0) { if (this.n >= this.max) return; const i = this.n++ * 4, { p, s, c } = this; p[i] = x; p[i + 1] = y; p[i + 2] = z; p[i + 3] = rot; s[i] = sx; s[i + 1] = sy; s[i + 2] = k; s[i + 3] = t; c[i] = r; c[i + 1] = g; c[i + 2] = b; c[i + 3] = a; }
